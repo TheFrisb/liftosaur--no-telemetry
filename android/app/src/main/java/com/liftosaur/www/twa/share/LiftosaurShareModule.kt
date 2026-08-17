@@ -7,11 +7,6 @@ import androidx.core.content.FileProvider
 import com.facebook.react.bridge.Promise
 import com.facebook.react.bridge.ReactApplicationContext
 import com.liftosaur.www.twa.BuildConfig
-import com.tiktok.open.sdk.share.Format
-import com.tiktok.open.sdk.share.MediaType
-import com.tiktok.open.sdk.share.ShareApi
-import com.tiktok.open.sdk.share.ShareRequest
-import com.tiktok.open.sdk.share.model.MediaContent
 import java.io.BufferedReader
 import java.io.File
 import java.io.FileOutputStream
@@ -23,7 +18,6 @@ class LiftosaurShareModule(reactContext: ReactApplicationContext) :
     NativeLiftosaurShareSpec(reactContext) {
 
     private val igAppId = "3448767138535273"
-    private val tiktokClientKey = if (BuildConfig.DEBUG) "sbaw0evkeryu51f2d4" else "awotgboh9ncnqq9w"
     private val instagramPackage = "com.instagram.android"
     private val tiktokPackages = listOf("com.zhiliaoapp.musically", "com.ss.android.ugc.trill")
 
@@ -162,6 +156,9 @@ class LiftosaurShareModule(reactContext: ReactApplicationContext) :
         }
     }
 
+    // Plain ACTION_SEND instead of the ByteDance TikTok Open SDK. The SDK required a hardcoded client
+    // key and a ByteDance-hosted maven repo, and linked closed-source code into the process for what
+    // is ultimately just handing an image to another app.
     override fun shareToTiktok(workoutImagePath: String, promise: Promise) {
         try {
             val activity = currentActivity ?: run {
@@ -172,21 +169,25 @@ class LiftosaurShareModule(reactContext: ReactApplicationContext) :
                 promise.reject("invalid_image", "Failed to read workout image")
                 return
             }
-            tiktokPackages.forEach { pkg ->
-                activity.grantUriPermission(pkg, uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            val target = tiktokPackages.firstOrNull { pkg ->
+                try {
+                    activity.packageManager.getPackageInfo(pkg, 0)
+                    true
+                } catch (e: Exception) {
+                    false
+                }
+            } ?: run {
+                promise.reject("tiktok_not_installed", "TikTok is not installed")
+                return
             }
-            val mediaContent = MediaContent(
-                mediaType = MediaType.IMAGE,
-                mediaPaths = arrayListOf(uri.toString()),
-            )
-            val request = ShareRequest(
-                clientKey = tiktokClientKey,
-                mediaContent = mediaContent,
-                shareFormat = Format.DEFAULT,
-                packageName = reactApplicationContext.packageName,
-                resultActivityFullPath = "com.liftosaur.www.twa.MainActivity"
-            )
-            ShareApi(activity = activity).share(request)
+            activity.grantUriPermission(target, uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            val intent = Intent(Intent.ACTION_SEND).apply {
+                setPackage(target)
+                type = "image/png"
+                putExtra(Intent.EXTRA_STREAM, uri)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            activity.startActivity(intent)
             promise.resolve(null)
         } catch (e: Exception) {
             promise.reject("share_failed", e.message ?: "Unknown error", e)

@@ -214,7 +214,10 @@ export function ScreenSubscription(props: IProps): JSX.Element {
   const isPitch = (plan.state === "none" || plan.state === "premium") && !isUnclaimed;
   const showManagement = plan.state === "subscriber" || plan.state === "cancelled" || plan.state === "premium";
   // Lifetime/free-access users already own everything, so a coupon would be a no-op for them.
-  const hasFullAccess = plan.state === "lifetime" || plan.state === "freeaccess" || plan.state === "otherstore";
+  // "premium" counts as full access here: this build has no server to validate a coupon against, so
+  // offering Redeem would spin forever on a 503.
+  const hasFullAccess =
+    plan.state === "lifetime" || plan.state === "freeaccess" || plan.state === "otherstore" || plan.state === "premium";
 
   return (
     <NavScreenContent>

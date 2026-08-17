@@ -101,8 +101,9 @@ export function Storage_validateAndReport<T>(
     const error = result.error;
     lg("ls-corrupted-storage", { lastActions: JSON.stringify(Diagnostics_getLastActions()) });
     Diagnostics_setLastValidationErrors(error);
+    // The whole storage document -- every workout, program, setting and the email -- used to go to
+    // logcat here, where any process holding READ_LOGS or an attached adb could read it.
     console.error(`Error decoding ${name}`);
-    console.log(data);
     error.forEach((e) => console.error(e));
   }
   return result;

@@ -1,7 +1,14 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Deliberately removed. Nothing this build does needs it: the JS bundle loads from assets://,
+         the Liftoscript editor WebView renders inline HTML with a file:///android_asset/ baseUrl, the
+         Health Connect rationale is a local asset, Health Connect itself is binder IPC, sharing is
+         ACTION_SEND handed to another app, and the program catalog plus every exercise image and
+         illustration ship inside the APK. Removing it makes zero-egress an invariant the OS enforces
+         rather than a property of the code. Outbound links still work -- Linking.openURL hands the URL
+         to the browser, which has its own INTERNET permission. -->
+    <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
     <uses-permission android:name="android.permission.CAMERA" />
     <!-- react-native-fs injects these, but all file access is app-scoped (cache/documents) -->
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" tools:node="remove" />
@@ -34,6 +41,18 @@
         <package android:name="com.ss.android.ugc.trill" />
         <package android:name="com.google.android.apps.healthdata" />
     </queries>
+
+    <!-- androidx.emoji2 asks the system emoji-font provider (GMS on a stock device) for a downloadable
+         font shortly after first resume. No app data moves, but it is a third-party contact this build
+         does not need -- bundled emoji are sufficient. -->
+    <provider
+      android:name="androidx.startup.InitializationProvider"
+      android:authorities="${applicationId}.androidx-startup"
+      tools:node="merge">
+      <meta-data
+        android:name="androidx.emoji2.text.EmojiCompatInitializer"
+        tools:node="remove" />
+    </provider>
 
     <application
       android:name=".MainApplication"

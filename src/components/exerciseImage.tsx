@@ -13,6 +13,7 @@ import { Exercise_get, Exercise_nameWithEquipment } from "../models/exercise";
 import { HostConfig_resolveUrl } from "../utils/hostConfig";
 import { ImageCache_initialUri, ImageCache_markMissing, ImageCache_download } from "../utils/imageCache";
 import { BundledImages_exerciseSource } from "../utils/bundledImages";
+import { LocalImageUri_resolve } from "../utils/localImageUri";
 import { useRemScale } from "../utils/useRem";
 
 interface IProps {
@@ -55,7 +56,7 @@ export const ExerciseImage = memo(function ExerciseImage(props: IProps): JSX.Ele
   // A bundled asset needs no network and no disk cache, so it bypasses the remote/cache machinery
   // entirely rather than being fetched and hashed into a file:// path that does not exist.
   const bundledSource = rawSrc ? BundledImages_exerciseSource(rawSrc) : undefined;
-  const remoteSrc = rawSrc && bundledSource == null ? HostConfig_resolveUrl(rawSrc) : undefined;
+  const remoteSrc = rawSrc && bundledSource == null ? LocalImageUri_resolve(HostConfig_resolveUrl(rawSrc)) : undefined;
   const initialUri = remoteSrc ? ImageCache_initialUri(remoteSrc) : undefined;
 
   const [prevRemote, setPrevRemote] = useState<string | undefined>(remoteSrc);

@@ -1,7 +1,6 @@
 package com.liftosaur.www.twa
 
 import android.app.Application
-import android.util.Log
 import com.facebook.react.PackageList
 import com.facebook.react.ReactApplication
 import com.facebook.react.ReactHost
@@ -12,7 +11,6 @@ import com.liftosaur.www.twa.fasttext.FastTextPackage
 import com.liftosaur.www.twa.liftoeditor.LiftoEditorPackage
 import com.liftosaur.www.twa.imageresizer.LiftosaurImageResizerPackage
 import com.liftosaur.www.twa.lftupdater.LftUpdaterPackage
-import com.liftosaur.www.twa.lftupdater.LftUpdaterPath
 import com.liftosaur.www.twa.liveactivity.LiftosaurLiveActivityPackage
 import com.liftosaur.www.twa.share.LiftosaurSharePackage
 import com.liftosaur.www.twa.timer.LiftosaurTimerPackage
@@ -40,20 +38,6 @@ class MainApplication : Application(), ReactApplication {
 
   override fun onCreate() {
     super.onCreate()
-    val prefs = getSharedPreferences("LftUpdater", MODE_PRIVATE)
-    if (prefs.getBoolean("launchInProgress", false)) {
-      val count = prefs.getInt("crashCount", 0) + 1
-      prefs.edit().putInt("crashCount", count).apply()
-      Log.w("LftUpdater", "previous launch did not complete; crashCount=$count activeId=${LftUpdaterPath.activeUpdateId(this) ?: "<none>"}")
-      if (count >= 3) {
-        Log.e("LftUpdater", "crashCount reached $count, reverting to embedded bundle")
-        LftUpdaterPath.revertToEmbedded(this)
-        prefs.edit().putInt("crashCount", 0).apply()
-      }
-    } else {
-      Log.i("LftUpdater", "launch starting, activeId=${LftUpdaterPath.activeUpdateId(this) ?: "<none>"}")
-    }
-    prefs.edit().putBoolean("launchInProgress", true).apply()
     loadReactNative(this)
   }
 }

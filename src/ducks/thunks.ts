@@ -1537,7 +1537,17 @@ export function Thunk_applyImport(
 export function Thunk_importFromLink(link: string): IThunk {
   return async (dispatch, getState, env) => {
     dispatch(Thunk_postevent("import-from-link"));
-    const data = await ImportFromLink_importFromLink(link, env.service.client);
+    // Short links (/p/, /n/) resolve server-side and this build has no server, so surface that
+    // instead of rejecting silently and closing the modal with no explanation. Self-contained
+    // ?data= links decode locally and still work.
+    let data: Awaited<ReturnType<typeof ImportFromLink_importFromLink>>;
+    try {
+      data = await ImportFromLink_importFromLink(link, env.service.client);
+    } catch (e) {
+      console.warn("Import from link failed", e);
+      Dialog_alert("Couldn't open that link. Only self-contained links work in this build.");
+      return;
+    }
     if (data.success) {
       if (data.data.source) {
         Storage_setAffiliate(dispatch, data.data.source, "program");

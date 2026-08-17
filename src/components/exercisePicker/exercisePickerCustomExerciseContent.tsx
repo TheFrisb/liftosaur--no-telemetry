@@ -1,4 +1,5 @@
 import { JSX, useContext, useState } from "react";
+import { LocalImageUri_resolve } from "../../utils/localImageUri";
 import { View, Pressable, Image, Platform } from "react-native";
 import { TextInput } from "../primitives/textInput";
 import { Dialog_alert, Dialog_confirm } from "../../utils/dialog";
@@ -167,7 +168,11 @@ export function ExercisePickerCustomExerciseContent(props: IExercisePickerCustom
             <View className="items-center">
               <Pressable onPress={openImageSourceAction}>
                 <Image
-                  source={{ uri: editCustomExercise.largeImageUrl ?? editCustomExercise.smallImageUrl }}
+                  source={{
+                    uri: LocalImageUri_resolve(
+                      (editCustomExercise.largeImageUrl ?? editCustomExercise.smallImageUrl) as string
+                    ),
+                  }}
                   resizeMode="contain"
                   style={{ height: 192, width: 192 }}
                 />

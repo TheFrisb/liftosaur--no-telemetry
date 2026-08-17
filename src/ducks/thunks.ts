@@ -24,7 +24,6 @@ import { getGoogleAccessToken } from "../utils/googleAccessToken";
 import { SignIn_google, SignIn_apple, SignOut_google } from "../utils/signIn";
 import { Platform } from "react-native";
 import { Dialog_confirm, Dialog_alert } from "../utils/dialog";
-import { InAppReview_request } from "../utils/inAppReview";
 import {
   IApplePromotionalOffer,
   IEnv,
@@ -148,7 +147,6 @@ import {
 } from "../utils/liveActivityManager";
 import { KeychainStore_setAuthToken, KeychainStore_clearAuthToken, IAuthToken } from "../utils/keychainStore";
 import { NativeWatchBridge_sendAuthToWatch, NativeWatchBridge_sendClearAuthToWatch } from "../utils/nativeWatchBridge";
-import { Analytics_trackPurchase, Analytics_trackSignUp } from "../utils/analytics";
 
 declare let Rollbar: RB;
 
@@ -1335,31 +1333,6 @@ export function Thunk_updateScreenParams<T extends IScreen>(params?: IScreenPara
   };
 }
 
-export function Thunk_maybeRequestReview(): IThunk {
-  return async (dispatch, getState) => {
-    try {
-      const history = getState().storage.history;
-      const state = getState();
-      const now = Date.now();
-      const reviewRequests = state.storage.reviewRequests;
-      const lastReviewRequest = reviewRequests[reviewRequests.length - 1];
-      if (
-        history.length > 10 &&
-        reviewRequests.length < 3 &&
-        (!lastReviewRequest || now - lastReviewRequest > 1000 * 60 * 60 * 24 * 32)
-      ) {
-        dispatch(Thunk_postevent("request-review"));
-        SendMessage_toIos({ type: "requestReview" });
-        SendMessage_toAndroid({ type: "requestReview" });
-        InAppReview_request();
-      }
-    } catch (error) {
-      const e = error as Error;
-      Rollbar.error(e);
-    }
-  };
-}
-
 export function Thunk_maybeRequestSignup(): IThunk {
   return async (dispatch, getState) => {
     try {
@@ -2394,7 +2367,6 @@ async function handleLogin(
       storage.tempUserId = result.user_id;
       storage.email = result.email;
       if (result.is_new_user) {
-        Analytics_trackSignUp();
         if (oldUserId) {
           try {
             await service.postDebug(oldUserId, JSON.stringify(window.state || {}), {
@@ -2595,13 +2567,6 @@ export function Thunk_iapHandlePurchase(purchase: IIapPurchase): IThunk {
             console.warn("IAP getProductPrice failed", e);
           }
         }
-        Analytics_trackPurchase({
-          productId: purchase.productId,
-          price: price ?? 0,
-          currency: currency || "USD",
-          transactionId: purchase.transactionId ?? purchase.id,
-          transactionDate: purchase.transactionDate,
-        });
       }
     } finally {
       try {

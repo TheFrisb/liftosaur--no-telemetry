@@ -26,7 +26,7 @@ import { Service } from "../api/service";
 import { IAudioInterface } from "../lib/audioInterface";
 import { Persistence } from "../utils/persistence";
 import { Progress_getCurrentProgress, Progress_lbProgress } from "../models/progress";
-import { IAttributionData, IEnv, IState, updateState } from "../models/state";
+import { IEnv, IState, updateState } from "../models/state";
 import { Notification } from "./notification";
 import { Toast } from "./toast";
 import { useOnloadModals } from "../navigation/useOnloadModals";
@@ -265,15 +265,6 @@ export function AppView(props: IProps): JSX.Element | null {
       } else if (event.data?.type === "goBack") {
         dispatch(Thunk_postevent("go-back"));
         dispatch(Thunk_pullScreen());
-      } else if (event.data?.type === "attribution") {
-        if (event.data?.data != null && !event.data?.data.isOrganic) {
-          const data = event.data?.data as IAttributionData;
-          const referrer = `${data.mediaSource}_${data.campaign}`;
-          if (state.storage.referrer !== referrer) {
-            dispatch(Thunk_postevent("set-referrer", { referrer }));
-            updateState(dispatch, [lb<IState>().p("storage").p("referrer").record(referrer)], "Set Referrer");
-          }
-        }
       } else if (event.data?.type === "requestedReview") {
         dispatch(Thunk_postevent("requested-review"));
         updateState(

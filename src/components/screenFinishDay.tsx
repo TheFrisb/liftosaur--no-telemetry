@@ -19,7 +19,7 @@ import { Weight_display } from "../models/weight";
 import { Confetti } from "./confetti";
 import { IHistoryRecord, IProgram, IScreenMuscle, ISettings, IStats } from "../types";
 import { useNavOptions } from "../navigation/useNavOptions";
-import { Thunk_maybeRequestReview, Thunk_maybeRequestSignup, Thunk_pushScreen } from "../ducks/thunks";
+import { Thunk_maybeRequestSignup, Thunk_pushScreen } from "../ducks/thunks";
 import { GroupHeader } from "./groupHeader";
 import { HistoryEntryView } from "./historyEntry";
 import { Collector } from "../utils/collector";
@@ -216,7 +216,6 @@ export function ScreenFinishDay(props: IProps): JSX.Element {
               testID="finish-day-continue"
               onPress={() => {
                 props.dispatch(Thunk_pushScreen("main", undefined, { tab: "home" }));
-                props.dispatch(Thunk_maybeRequestReview());
                 props.dispatch(Thunk_maybeRequestSignup());
               }}
             >

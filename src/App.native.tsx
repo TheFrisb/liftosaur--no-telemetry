@@ -3,7 +3,6 @@ import React, { useMemo, useRef, useState, useEffect } from "react";
 import { ActivityIndicator, AppState, InteractionManager, Linking, NativeModules, Platform, View } from "react-native";
 import { Client as RollbarClient } from "rollbar-react-native";
 import RB from "rollbar";
-import { Analytics_initialize, Analytics_setUserId } from "./utils/analytics";
 import { RollbarUtils_config } from "./utils/rollbar";
 import { AppAttribution_get } from "./utils/appAttribution";
 import { Ota_init, Ota_activeBundleIdSync } from "./utils/ota";
@@ -202,7 +201,6 @@ import {
 } from "./utils/nativeWatchBridge";
 import { KeychainStore_getAuthToken, KeychainStore_clearAuthToken } from "./utils/keychainStore";
 import { lg } from "./utils/posthog";
-import { EventManager_initTelemetry } from "./utils/eventManager";
 import { WatchStorageFilter_filterJson } from "./utils/watchStorageFilter";
 import { AdminDebug_isDebugAccountId } from "./models/adminDebug";
 import { lb } from "lens-shmens";
@@ -252,7 +250,6 @@ import {
   Thunk_refreshLiveActivity,
   Thunk_handleWatchStorageMerge,
   Thunk_reloadStorageFromDisk,
-  Thunk_postevent,
   Thunk_debugTestLogin,
 } from "./ducks/thunks";
 import { IapAdapter } from "./utils/iap";
@@ -360,35 +357,8 @@ function AppInner(props: { initialState: IState; persistence: Persistence }): Re
     }
   }, [state.storage.settings.alwaysOnDisplay]);
 
-  useEffect(() => {
-    // A debug sandbox must not register the target-derived id with native analytics/attribution.
-    if (AdminDebug_isDebugAccountId(stateRef.current.storage.tempUserId)) {
-      return undefined;
-    }
-    return Analytics_initialize({
-      userId: stateRef.current.user?.id ?? stateRef.current.storage.tempUserId,
-      onAttribution: (data) => {
-        if (data.isOrganic) {
-          return;
-        }
-        const referrer = `${data.mediaSource}_${data.campaign}`;
-        if (stateRef.current.storage.referrer === referrer) {
-          return;
-        }
-        updateState(dispatch, [lb<IState>().p("storage").p("referrer").record(referrer)], "Set Referrer");
-      },
-      onLandingPage: (landingPage) => {
-        if (stateRef.current.storage.landingPage) {
-          return;
-        }
-        updateState(dispatch, [lb<IState>().p("storage").p("landingPage").record(landingPage)], "Set Landing Page");
-      },
-    });
-  }, [dispatch]);
-
-  // In a debug sandbox keep all native identity (AppsFlyer, Rollbar person, EventManager telemetry)
-  // anonymous - the target-derived id must never leave the device. The `if (!personId) return`
-  // guards in the effects below then skip every identity-emitting path.
+  // In a debug sandbox keep the Rollbar person anonymous - the target-derived id must never leave
+  // the device. The `if (!personId) return` guard below then skips the identity-emitting path.
   const isDebugSandbox = AdminDebug_isDebugAccountId(state.storage.tempUserId);
   const personId = isDebugSandbox ? undefined : (state.user?.id ?? state.storage.tempUserId);
   const personEmail = state.user && !isDebugSandbox ? state.storage.email : undefined;
@@ -396,26 +366,8 @@ function AppInner(props: { initialState: IState; persistence: Persistence }): Re
     if (!personId) {
       return;
     }
-    Analytics_setUserId(personId);
     Rollbar.configure(RollbarUtils_config({ person: { id: personId, email: personEmail } }));
   }, [personId, personEmail]);
-
-  useEffect(() => {
-    // EventManager_initTelemetry is one-shot, so the callback must resolve identity from current
-    // state at event time rather than closing over personId - otherwise a session that later enters
-    // a debug sandbox keeps emitting telemetry under the stale (admin) identity.
-    EventManager_initTelemetry((event) => {
-      const current = stateRef.current;
-      if (AdminDebug_isDebugAccountId(current.storage.tempUserId)) {
-        return;
-      }
-      const currentPersonId = current.user?.id ?? current.storage.tempUserId;
-      if (!currentPersonId) {
-        return;
-      }
-      lg(event.name, event.extra, undefined, currentPersonId, event.timestamp);
-    });
-  }, []);
 
   useEffect(() => {
     const handleLink = (url: string | null): void => {
@@ -449,7 +401,6 @@ function AppInner(props: { initialState: IState; persistence: Persistence }): Re
   useEffect(() => {
     const sub = AppState.addEventListener("change", (next) => {
       if (next === "active") {
-        dispatch(Thunk_postevent("wake"));
         env.queue.clearStaleOperations();
         dispatch(Thunk_sync2({ force: true }));
         dispatch(Thunk_syncHealthKit());
@@ -459,7 +410,6 @@ function AppInner(props: { initialState: IState; persistence: Persistence }): Re
         dispatch(Thunk_checkSetTimer());
         dispatch(Thunk_refreshLiveActivity());
       } else if (next === "background") {
-        dispatch(Thunk_postevent("sleep"));
         env.queue.abortAll();
         PerfFrameSampler_flush();
         PerfScorecard_flush();

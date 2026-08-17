@@ -401,19 +401,10 @@ export class Service {
     return json.data;
   }
 
-  public async postDebug(id: string, state: string, meta: Record<string, string>): Promise<boolean> {
-    try {
-      const compressed = await Encoder_encode(JSON.stringify({ state, meta }));
-      const response = await this.client(`${__API_HOST__}/api/debug`, {
-        method: "POST",
-        body: JSON.stringify({ id, data: compressed }),
-        credentials: "include",
-      });
-      const json = await response.json();
-      return json?.data === "ok";
-    } catch (e) {
-      return false;
-    }
+  // Uploaded the entire state document to /api/debug. Inert: this build has no server and no
+  // support flow that would consume it.
+  public async postDebug(_id: string, _state: string, _meta: Record<string, string>): Promise<boolean> {
+    return false;
   }
 
   public async postClaimKey(userid: string): Promise<{ key: string; expires: number } | undefined> {

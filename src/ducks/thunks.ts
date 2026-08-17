@@ -209,14 +209,6 @@ export function Thunk_logOut(cb?: () => void): IThunk {
   };
 }
 
-export function Thunk_postDebug(): IThunk {
-  return async (dispatch, getState, env) => {
-    const state = getState();
-    const userid = state.user?.id || state.storage.tempUserId;
-    await load(dispatch, "Debug sync", async () => env.service.postDebug(userid, JSON.stringify(state), {}));
-  };
-}
-
 async function _sync2(
   dispatch: IDispatch,
   getState: () => IState,

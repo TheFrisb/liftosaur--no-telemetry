@@ -47,7 +47,7 @@ export function ProgramDetailsUpsell(props: IProgramDetailsUpsellProps): JSX.Ele
                   onClick={() => track({ redditname: "Lead", googlename: "outbound_click" })}
                 >
                   <img
-                    src="https://tools.applemediaservices.com/api/badges/download-on-the-app-store/black/en-us?size=250x83&amp;releaseDate=1673481600"
+                    src="/images/appstore-badge.svg"
                     alt="Download on the App Store"
                     loading="lazy"
                     style={{ width: "120px", height: "40px" }}

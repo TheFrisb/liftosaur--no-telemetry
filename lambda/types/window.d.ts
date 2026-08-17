@@ -1,35 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-type IRedditPixelStandardEvent =
-  | "PageVisit"
-  | "ViewContent"
-  | "Search"
-  | "AddToCart"
-  | "AddToWishlist"
-  | "Purchase"
-  | "Lead"
-  | "SignUp"
-  | "Custom";
-
-interface IRedditPixelCustomData {
-  value?: number;
-  currency?: string;
-  itemCount?: number;
-  num_items?: number;
-  conversionId?: string;
-  content_category?: string;
-  content_name?: string;
-  content_ids?: string[];
-  content_type?: string;
-  contents?: any[];
-  email?: string;
-  phoneNumber?: string;
-  externalId?: string;
-  idfa?: string;
-  aaid?: string;
-  [key: string]: any;
-}
-
 // eslint-disable-next-line @typescript-eslint/naming-convention
 interface Window {
   handleGapiLoad: () => void;
@@ -38,7 +8,6 @@ interface Window {
   gtag(...args: any[]): void;
   rdt(command: "init", pixelId: string): void;
   rdt(command: "track", eventName: IRedditPixelStandardEvent | string, customData?: IRedditPixelCustomData): void;
-  loadRollbar: (item: string | number, token: string) => Promise<void>;
   isUndoing?: boolean;
   webeditor?: boolean;
   lftAndroidAppVersion?: string;

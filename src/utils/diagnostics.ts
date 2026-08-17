@@ -11,17 +11,13 @@ interface IDiagnosticsAction {
   [key: string]: any;
 }
 
-let lastState: IState | undefined;
 let lastActions: IDiagnosticsAction[] = [];
 let lastValidationErrors: string[] | undefined;
 
-export function Diagnostics_setLastState(state: IState): void {
-  lastState = state;
-}
-
-export function Diagnostics_getLastState(): IState | undefined {
-  return lastState;
-}
+// Defence in depth: this retained the entire IState so Rollbar's transform could upload it. Its only
+// consumer is gone, so it no longer holds a reference at all. The action ring below stays -- it is a
+// purely local debug aid.
+export function Diagnostics_setLastState(_state: IState): void {}
 
 export function Diagnostics_recordAction(action: IDiagnosticsAction): void {
   lastActions = [{ ...action, ts: Date.now() }, ...lastActions.slice(0, MAX_ACTIONS - 1)];

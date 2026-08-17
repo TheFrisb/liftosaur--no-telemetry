@@ -4,6 +4,7 @@ import { IJsonLd, IJsonLdFAQEntry, Page } from "../../components/page";
 import { IProgramIndexEntry } from "../../models/program";
 import { IProgram } from "../../types";
 import { ProgramDetailsContent } from "./programDetailsContent";
+import { PRISM_CSS } from "./prismCss";
 
 interface IProps {
   program: IProgram;
@@ -38,9 +39,7 @@ export function ProgramDetailsHtml(props: IProps): JSX.Element {
       maxWidth={1200}
       maxBodyWidth={10000}
       data={data}
-      postHead={
-        <link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.21.0/themes/prism.min.css" rel="stylesheet" />
-      }
+      postHead={<style dangerouslySetInnerHTML={{ __html: PRISM_CSS }} />}
       client={client}
       isLoggedIn={!!props.isLoggedIn}
       preloadMono

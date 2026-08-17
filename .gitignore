@@ -69,3 +69,7 @@ logs/
 
 # Dev-only perf instrumentation data (streamed from RN app to devserver)
 /perfdata/*.jsonl
+
+# Third-party exercise art mirrored for the offline build (see scripts/download-exercise-images.ts).
+# ~86MB and separately licensed, so it is fetched rather than committed.
+assets/exerciseImages/

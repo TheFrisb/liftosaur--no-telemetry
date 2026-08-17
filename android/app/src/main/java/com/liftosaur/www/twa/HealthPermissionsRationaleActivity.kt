@@ -18,7 +18,9 @@ class HealthPermissionsRationaleActivity : AppCompatActivity() {
 
         val webView: WebView = findViewById(R.id.webView)
         webView.webViewClient = WebViewClient()
-        webView.loadUrl("https://www.liftosaur.com/healthconnectprivacypolicy.html")
+        // Local asset: this build never loads a remote page, and offline the remote one rendered
+        // an error page.
+        webView.loadUrl("file:///android_asset/healthconnectprivacypolicy.html")
     }
 
     override fun onSupportNavigateUp(): Boolean {

@@ -6,6 +6,7 @@ import type { IAllScreenParamList } from "../navigation/types";
 
 import { getNavigationService } from "../navigation/navUtils";
 import { IPostSyncResponse, Service } from "../api/service";
+import { BuiltinPrograms_load } from "../utils/builtinPrograms";
 import { lb } from "lens-shmens";
 import {
   Program_getProgram,
@@ -1296,8 +1297,7 @@ export function Thunk_deleteProgress(id: number): IThunk {
 export function Thunk_fetchPrograms(): IThunk {
   return async (dispatch, getState, env) => {
     const result = await load(dispatch, "Loading programs", async () => {
-      const index = await env.service.programsIndex();
-      const details = await Promise.all(index.map((entry) => env.service.programDetail(entry.id)));
+      const { index, details } = await BuiltinPrograms_load(env.service);
       const programs = index.map((entry, i) => {
         const detail = details[i];
         const program: IProgram = {

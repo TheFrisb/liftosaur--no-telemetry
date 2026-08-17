@@ -23,6 +23,8 @@
     "android-device2": "react-native run-android --port $(./scripts/metro-port.sh) --device 58060DLAQ003M0",
     "android-device-release": "react-native run-android --mode=release --device 9p6tnjw889cu9pqg",
     "android-device2-release": "react-native run-android --mode=release --device 58060DLAQ003M0",
+    "assets:offline": "TS_NODE_TRANSPILE_ONLY=1 ts-node -r ./register-rn-web.js scripts/download-exercise-images.ts && TS_NODE_TRANSPILE_ONLY=1 ts-node scripts/generate-bundled-exercise-images.ts",
+    "build:android-apk": "npm run assets:offline && npm run build:markdown && npm run build:programs && npm run build:exercises && npm run build:theme && cd android && ./gradlew :app:assembleRelease -PreactNativeArchitectures=arm64-v8a && echo '\nAPK: android/app/build/outputs/apk/release/app-release.apk'",
     "build:android-aab": "cd android && ./gradlew bundleRelease && echo '\\nAAB: android/app/build/outputs/bundle/release/app-release.aab'",
     "release:android:internal": "./scripts/release-android-internal.sh",
     "rn:start": "npm run build:theme && react-native start --port $(./scripts/metro-port.sh)",

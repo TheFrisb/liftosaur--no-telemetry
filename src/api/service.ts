@@ -761,19 +761,9 @@ export class Service {
     return cachePromises[key];
   }
 
-  public async postEvent(event: IEventPayload): Promise<void> {
-    const nosync =
-      typeof window !== "undefined" && UrlUtils_build(window.location.href).searchParams.get("nosync") === "true";
-    if (nosync) {
-      return;
-    }
-    const url = UrlUtils_build(`${__API_HOST__}/api/event`);
-    await this.client(url.toString(), {
-      method: "POST",
-      body: JSON.stringify(event),
-      credentials: "include",
-    });
-  }
+  // Deliberately inert, like src/utils/posthog.ts. IEventPayload stays exported -- the lambda still
+  // uses the type.
+  public async postEvent(_event: IEventPayload): Promise<void> {}
 
   public async getUploadedImages(): Promise<string[]> {
     const url = UrlUtils_build(`${__API_HOST__}/api/uploadedimages`);

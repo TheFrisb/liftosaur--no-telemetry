@@ -16,15 +16,8 @@ import { HEALTH_ANDROID_PACKAGE_NAME, HealthAndroidFilter_isSelfOrigin } from ".
 import { IEnv, IState } from "../src/models/state";
 import { IAction } from "../src/ducks/reducer";
 import { MockReducer } from "./utils/mockReducer";
-import { MockFetch } from "./utils/mockFetch";
 import * as encoder from "../src/utils/encoder";
 import { NodeEncoder_encode } from "../lambda/utils/nodeEncoder";
-
-function postedEventNames(mockFetch: MockFetch): string[] {
-  return mockFetch.logs
-    .filter((l) => l.request.url.includes("/api/event"))
-    .map((l) => (l.request.body as { name?: string }).name ?? "");
-}
 
 describe("Health", () => {
   let sandbox: sinon.SinonSandbox;
@@ -317,9 +310,9 @@ describe("Health", () => {
     expect(HealthAndroidFilter_isSelfOrigin(undefined)).to.equal(false);
   });
 
-  it("saveWorkoutToHealth: emits submit/storing/success postevents on success", async () => {
+  it("saveWorkoutToHealth: forwards the workout to the Apple Health adapter", async () => {
     setIosPlatform();
-    const { mockReducer, mockFetch } = await SyncTestUtils_initTheApp("rn_ios_evt_ok");
+    const { mockReducer, healthAdapter } = await SyncTestUtils_initTheApp("rn_ios_evt_ok");
     await enableAppleHealth(mockReducer);
 
     await mockReducer.run([
@@ -331,18 +324,17 @@ describe("Health", () => {
       }),
     ]);
 
-    const events = postedEventNames(mockFetch);
-    expect(events).to.include("submit-workout-apple-health");
-    expect(events).to.include("storing-workout-to-apple-health");
-    expect(events).to.include("success-workout-apple-health");
-    expect(events).to.not.include("fail-workout-apple-health");
+    expect(healthAdapter.saveWorkoutCalls.length).to.equal(1);
+    expect(healthAdapter.saveWorkoutCalls[0].startMs).to.equal(1700000000000);
+    expect(healthAdapter.saveWorkoutCalls[0].endMs).to.equal(1700000003600);
+    expect(healthAdapter.saveWorkoutCalls[0].calories).to.equal(250);
   });
 
-  it("saveWorkoutToHealth: emits fail postevent on adapter rejection (android)", async () => {
+  it("saveWorkoutToHealth: swallows an adapter rejection instead of throwing (android)", async () => {
     setAndroidPlatform();
-    const { mockReducer, mockFetch, healthAdapter } = await SyncTestUtils_initTheApp("rn_and_evt_fail");
+    const { mockReducer, healthAdapter } = await SyncTestUtils_initTheApp("rn_and_evt_fail");
     await enableGoogleHealth(mockReducer);
-    sinon.stub(healthAdapter, "saveWorkout").rejects(new Error("permission denied"));
+    const saveWorkout = sinon.stub(healthAdapter, "saveWorkout").rejects(new Error("permission denied"));
 
     await mockReducer.run([
       Thunk_saveWorkoutToHealth({
@@ -353,10 +345,8 @@ describe("Health", () => {
       }),
     ]);
 
-    const events = postedEventNames(mockFetch);
-    expect(events).to.include("submit-workout-google-health");
-    expect(events).to.include("fail-workout-google-health");
-    expect(events).to.not.include("success-workout-google-health");
+    expect(saveWorkout.callCount).to.equal(1);
+    expect(healthAdapter.saveWorkoutCalls.length).to.equal(0);
   });
 
   it("Thunk_requestHealthPermissions: invokes adapter requestPermissions", async () => {

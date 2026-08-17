@@ -15,7 +15,6 @@ import { ILocalStorage } from "../src/models/state";
 import { IStorage } from "../src/types";
 import { userTableNames } from "../lambda/dao/userDao";
 import { APIGatewayProxyEvent } from "aws-lambda";
-import { lg } from "../src/utils/posthog";
 
 const ADMIN_KEY = "SECRET_KEY";
 
@@ -176,19 +175,6 @@ describe("adminDebug", () => {
     });
     const history = await service.getHistory({ userId: target.tempUserId, adminKey: "wrong-key" });
     expect(history).to.equal(undefined);
-  });
-
-  it("stays analytics-silent for a debug account but posts for a normal account", async () => {
-    const posted: string[] = [];
-    const fakeService = {
-      postEvent: async (e: { userId: string }) => {
-        posted.push(e.userId);
-      },
-    } as any;
-    lg("debug-action", undefined, fakeService, AdminDebug_scrambledTempUserId("realtarget"));
-    lg("normal-action", undefined, fakeService, "normaluser");
-    await new Promise((r) => setTimeout(r, 0));
-    expect(posted).to.eql(["normaluser"]);
   });
 
   it("fails and does not produce a debug storage with a wrong admin key", async () => {

@@ -1,4 +1,5 @@
 import { JSX, useRef, useState } from "react";
+import { BundledImages_resolve } from "../utils/bundledImages";
 import { View, ScrollView, Pressable, Image, Dimensions, NativeSyntheticEvent, NativeScrollEvent } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text } from "./primitives/text";
@@ -14,7 +15,6 @@ import { LinkButton } from "./linkButton";
 import { useModal } from "../navigation/ModalStateContext";
 import { Geometry_fitRectIntoRect } from "../utils/geometry";
 import { IRect } from "../utils/types";
-import { HostConfig_resolveUrl } from "../utils/hostConfig";
 
 interface IWorkoutShareSheetProps {
   record?: IHistoryRecord;
@@ -155,8 +155,8 @@ export function WorkoutSocialShareSheet(props: IWorkoutShareSheetProps): JSX.Ele
                 selectedFrameIndex === 1
                   ? backgroundImage
                   : props.type === "igfeed"
-                    ? HostConfig_resolveUrl("/images/workoutsharesquarebg.jpg")
-                    : HostConfig_resolveUrl("/images/workoutsharebg.jpg")
+                    ? "/images/workoutsharesquarebg.jpg"
+                    : "/images/workoutsharebg.jpg"
               }
             />
           ) : null}
@@ -194,10 +194,13 @@ function WorkoutShareImage(props: IWorkoutShareImageProps): JSX.Element {
   const ratio = newRatio * multiplier;
 
   const isFeed = props.type === "igfeed";
-  const defaultBgUri = HostConfig_resolveUrl(
-    isFeed ? "/images/workoutsharesquarebg.jpg" : "/images/workoutsharebg.jpg"
-  );
-  const effectiveBgUri = props.isCustomBg ? props.backgroundImage : defaultBgUri;
+  const defaultBgPath = isFeed ? "/images/workoutsharesquarebg.jpg" : "/images/workoutsharebg.jpg";
+  // The default backgrounds are bundled; only a user-picked custom image is a real uri.
+  const effectiveBgSource = props.isCustomBg
+    ? props.backgroundImage
+      ? { uri: props.backgroundImage }
+      : undefined
+    : BundledImages_resolve(defaultBgPath);
 
   return (
     <View
@@ -214,12 +217,8 @@ function WorkoutShareImage(props: IWorkoutShareImageProps): JSX.Element {
         className="absolute bg-gray-500"
         style={{ width: rect.width, height: rect.height, left: rect.x, top: rect.y }}
       >
-        {effectiveBgUri ? (
-          <Image
-            source={{ uri: effectiveBgUri }}
-            className="absolute top-0 bottom-0 left-0 right-0"
-            resizeMode="cover"
-          />
+        {effectiveBgSource ? (
+          <Image source={effectiveBgSource} className="absolute top-0 bottom-0 left-0 right-0" resizeMode="cover" />
         ) : null}
         {props.isCustomBg && !props.backgroundImage && (
           <View className="absolute items-center" style={{ top: "15%", left: "50%", marginLeft: -25 }}>

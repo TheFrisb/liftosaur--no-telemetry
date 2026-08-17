@@ -260,7 +260,7 @@ function AppInner(props: { initialState: IState; persistence: Persistence }): Re
       if (!isImportPath) {
         return;
       }
-      ImportExporter_handleUniversalLink(dispatch, url, fetch).catch(() => undefined);
+      ImportExporter_handleUniversalLink(dispatch, url, OfflineClient_fetch).catch(() => undefined);
     };
     Linking.getInitialURL()
       .then(handleLink)

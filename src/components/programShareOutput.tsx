@@ -1,6 +1,7 @@
 import { JSX, ReactNode, Ref, forwardRef, useState } from "react";
+import { BundledImages_svgXml } from "../utils/bundledImages";
 import { View, LayoutChangeEvent } from "react-native";
-import { SvgUri } from "./primitives/svg";
+import { SvgXml } from "./primitives/svg";
 import { ISettings, IPlannerProgram, IPlannerProgramWeek, IPlannerProgramDay } from "../types";
 import { PlannerProgram_evaluate } from "../pages/planner/models/plannerProgram";
 import { StringUtils_pluralize } from "../utils/string";
@@ -18,7 +19,6 @@ import { CollectionUtils_compact, CollectionUtils_inGroupsOf } from "../utils/co
 import { ProgramQrCode } from "./programQrCode";
 import { Equipment_currentEquipment } from "../models/equipment";
 import { Text } from "./primitives/text";
-import { HostConfig_resolveUrl } from "../utils/hostConfig";
 
 export interface IProgramShareOutputOptions {
   showInfo: boolean;
@@ -150,7 +150,12 @@ export const ProgramShareOutput = forwardRef((props: IProgramShareOutputProps, r
           );
         })}
         <View className="flex-row items-center justify-end mt-1">
-          <SvgUri uri={HostConfig_resolveUrl("/images/logo.svg")} width={24} height={24} style={{ marginRight: 4 }} />
+          <SvgXml
+            xml={BundledImages_svgXml("/images/logo.svg") ?? ""}
+            width={24}
+            height={24}
+            style={{ marginRight: 4 }}
+          />
           <Text className="text-sm font-bold">Liftosaur</Text>
         </View>
       </View>

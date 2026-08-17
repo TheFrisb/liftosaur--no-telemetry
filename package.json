@@ -26,7 +26,7 @@
     "build:android-aab": "cd android && ./gradlew bundleRelease && echo '\\nAAB: android/app/build/outputs/bundle/release/app-release.aab'",
     "release:android:internal": "./scripts/release-android-internal.sh",
     "rn:start": "npm run build:theme && react-native start --port $(./scripts/metro-port.sh)",
-    "build": "npm run ensure:localdomain && npm run build:prepare && npm run upload-source-maps",
+    "build": "npm run ensure:localdomain && npm run build:prepare",
     "build:prepare": "npm run ensure:localdomain && npm run build:theme && npm run build:markdown && npm run build:programs && npm run build:exercises && npm run plannerhighlighter && npm run blog && npm run docs && npm run sitemap && NODE_ENV=production npm run build:dev",
     "build:stage": "npm run ensure:localdomain && npm run build:theme && npm run build:markdown && npm run build:programs && npm run build:exercises && npm run plannerhighlighter && npm run blog && npm run docs && npm run sitemap && NODE_ENV=production STAGE=1 npm run build:dev",
     "ensure:localdomain": "test -f localdomain.js || cp localdomain.default.js localdomain.js",

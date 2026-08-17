@@ -48,7 +48,6 @@ import { Persistence } from "../utils/persistence";
 import { basicBeginnerProgram } from "../programs/basicBeginnerProgram";
 import { AdminDebug_isDebugAccountId } from "../models/adminDebug";
 import { LogUtils_log } from "../utils/log";
-import { Service } from "../api/service";
 import { unrunMigrations } from "../migrations/runner";
 import {
   ObjectUtils_isEqual,
@@ -59,7 +58,6 @@ import {
 import { UrlUtils_build } from "../utils/url";
 import { DateUtils_formatHHMMSS } from "../utils/date";
 import { IReducerOnAction } from "./types";
-import { Thunk_sync2 } from "./thunks";
 import { CollectionUtils_uniqBy, CollectionUtils_compact } from "../utils/collection";
 import { Subscriptions_cleanupOutdatedGooglePurchaseTokens } from "../utils/subscriptions";
 import { UndoingFlag_set } from "../utils/undoingFlag";
@@ -134,21 +132,12 @@ export async function getInitialState(
     if (maybeStorage.success) {
       finalStorage = maybeStorage.data;
     } else {
-      const service = new Service(client);
+      // There is no server to recover from, and this path used to await one inside an uncaught
+      // load() -- offline that left the app on the boot spinner forever. Fail straight to a default
+      // storage and let NavModalCorruptedState offer "Reset and start from scratch".
       const userid = (storage.storage?.tempUserId || `missing-${UidFactory_generateUid(8)}`) as string;
-      const serverStorage = await service.getStorage(userid, undefined, undefined);
-      const maybeServerStorage = Storage_get(serverStorage.storage, false);
-      if (maybeServerStorage.success) {
-        finalStorage = maybeServerStorage.data;
-      } else {
-        errors.corruptedstorage = {
-          userid,
-          backup: await service.postDebug(userid, JSON.stringify(storage.storage), { local: "true" }),
-          confirmed: false,
-          local: true,
-        };
-        finalStorage = Storage_getDefault();
-      }
+      errors.corruptedstorage = { userid, backup: false, confirmed: false, local: true };
+      finalStorage = Storage_getDefault();
     }
 
     const finalLastSyncedStorage: IStorage | undefined = storage.lastSyncedStorage;
@@ -387,12 +376,6 @@ function isExternalStorageMerge(action: unknown): boolean {
 
 export function defaultOnActions(env: IEnv): IReducerOnAction[] {
   return [
-    (dispatch, action, oldState, newState) => {
-      const isFinishDayAction = "type" in action && action.type === "FinishProgramDayAction";
-      if (!isExternalStorageMerge(action) && Storage_isChanged(oldState.storage, newState.storage)) {
-        dispatch(Thunk_sync2({ log: isFinishDayAction }));
-      }
-    },
     (dispatch, action, oldState, newState) => {
       if (oldState.storage.programs !== newState.storage.programs) {
         const newProgramIds = newState.storage.programs.map((p) => p.id);

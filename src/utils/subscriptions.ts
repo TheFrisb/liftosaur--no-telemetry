@@ -8,13 +8,11 @@ import { CollectionUtils_removeBy } from "./collection";
 import { SubscriptionReceipts_cleanupApple } from "./subscriptionReceipts";
 import { Thunk_postevent } from "../ducks/thunks";
 
-export function Subscriptions_hasSubscription(subscription: ISubscription): boolean {
-  if (subscription.key && subscription.key !== "unclaimed") {
-    return true;
-  }
-  const hasApple = hasAppleSubscription(subscription);
-  const hasGoogle = hasGoogleSubscription(subscription);
-  return hasApple || hasGoogle;
+// A premium key can only ever be minted server-side, and this build has no server. Without this,
+// graphs, both muscle screens (a hard nav redirect, not a soft paywall), the plates calculator,
+// week insights and exercise stats would be locked permanently.
+export function Subscriptions_hasSubscription(_subscription: ISubscription): boolean {
+  return true;
 }
 
 export function Subscriptions_listOfSubscriptions(subscription: ISubscription): string[] {
@@ -31,14 +29,6 @@ export function Subscriptions_listOfSubscriptions(subscription: ISubscription): 
     arr.push("key");
   }
   return arr;
-}
-
-function hasAppleSubscription(subscription: ISubscription): boolean {
-  return subscription.apple.length > 0;
-}
-
-function hasGoogleSubscription(subscription: ISubscription): boolean {
-  return subscription.google.length > 0;
 }
 
 export function Subscriptions_setAppleReceipt(dispatch: IDispatch, receipt: string): void {

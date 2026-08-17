@@ -80,13 +80,11 @@ const transparentNavTheme = {
 import { SafeAreaProvider, initialWindowMetrics } from "react-native-safe-area-context";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { reducerWrapper, defaultOnActions, getInitialState, getIdbKey, IAction } from "./ducks/reducer";
+import { OfflineClient_fetch } from "./utils/offlineClient";
+import { buildState } from "./models/state";
 import { useThunkReducer } from "./utils/useThunkReducer";
 import { Service } from "./api/service";
 import { AudioInterface } from "./lib/audioInterface";
-import {
-  Subscriptions_cleanupOutdatedAppleReceipts,
-  Subscriptions_cleanupOutdatedGooglePurchaseTokens,
-} from "./utils/subscriptions";
 import { Progress_getCurrentProgress, Progress_lbProgress } from "./models/progress";
 import { NativeTimerBridge_subscribeOnScheduled } from "./utils/nativeTimerBridge";
 import {
@@ -137,7 +135,6 @@ import { activateKeepAwake, deactivateKeepAwake } from "@sayem314/react-native-k
 import { ImportExporter_handleUniversalLink } from "./lib/importexporter";
 import {
   Thunk_fetchInitial,
-  Thunk_sync2,
   Thunk_syncHealthKit,
   Thunk_iapFetchProducts,
   Thunk_iapRestoreOnStartup,
@@ -169,7 +166,7 @@ function AppInner(props: { initialState: IState; persistence: Persistence }): Re
   const persistence = props.persistence;
   const env = useMemo<IEnv>(
     () => ({
-      service: new Service(fetch),
+      service: new Service(OfflineClient_fetch),
       audio: new AudioInterface(),
       queue: new AsyncQueue(),
       persistence,
@@ -192,12 +189,10 @@ function AppInner(props: { initialState: IState; persistence: Persistence }): Re
   const lastScreenNameRef = useRef<string | undefined>(undefined);
 
   useEffect(() => {
-    dispatch(Thunk_sync2({ force: true }));
+    // Health Connect is device-local, so it stays. There is nothing to sync and no receipts to
+    // reconcile with a server.
     dispatch(Thunk_fetchInitial());
     dispatch(Thunk_syncHealthKit());
-    const userId = stateRef.current.user?.id || stateRef.current.storage.tempUserId;
-    Subscriptions_cleanupOutdatedAppleReceipts(dispatch, userId, service, stateRef.current.storage.subscription);
-    Subscriptions_cleanupOutdatedGooglePurchaseTokens(dispatch, userId, service, stateRef.current.storage.subscription);
   }, []);
 
   useEffect(() => {
@@ -273,7 +268,6 @@ function AppInner(props: { initialState: IState; persistence: Persistence }): Re
     const sub = AppState.addEventListener("change", (next) => {
       if (next === "active") {
         env.queue.clearStaleOperations();
-        dispatch(Thunk_sync2({ force: true }));
         dispatch(Thunk_syncHealthKit());
         // JS is suspended while backgrounded, so a set timer can overrun its target unprocessed. On wake,
         // catch the model up (auto-complete the timed set, backdating the rest it starts), then re-push the
@@ -567,7 +561,7 @@ export function App(): React.JSX.Element {
       const key = await getIdbKey();
       const localStorage = await persistence.load(key);
       const url = new URL(`${__HOST__}/app/`);
-      const state = await getInitialState(fetch, { localStorage, url });
+      const state = await getInitialState(OfflineClient_fetch, { localStorage, url });
       Settings_applyTheme(Settings_getTheme(state.storage.settings));
       TextSize_apply(TextSize_resolve(state.storage.settings));
       if (state.storage.history.length > 0) {
@@ -576,7 +570,11 @@ export function App(): React.JSX.Element {
       }
       setInitialState(state);
     }
-    load();
+    load().catch((e) => {
+      // Never leave the app on the boot spinner: fall back to a fresh default state.
+      console.warn("Initial load failed", e);
+      setInitialState(buildState({}));
+    });
     Ota_init();
   }, []);
 

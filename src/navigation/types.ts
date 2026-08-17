@@ -133,7 +133,6 @@ export type IRootStackParamList = {
   dayFromAdhocModal: { progressId?: number; historyRecordId?: number };
   nextWorkoutModal: undefined;
   whatsnewModal: undefined;
-  signupRequestModal: undefined;
   hearAboutUsModal: undefined;
   corruptedStateModal: undefined;
   debugModal: undefined;
@@ -152,9 +151,6 @@ export type IRootStackParamList = {
   editProgressScriptModal: { exerciseStateKey: string; programId: string };
   editUpdateScriptModal: { exerciseStateKey: string; programId: string };
   monthCalendarModal: undefined;
-  accountModal: undefined;
-  emailAuthModal: { navigateHomeOnSignIn?: boolean } | undefined;
-  changePasswordModal: undefined;
   subscriptionInfoModal: { type: "platesCalculator" | "graphs" | "notifications" | "weekInsights" | "watch" | "mcp" };
   weekInsightsDetailsModal: { selectedFirstDayOfWeek: number };
   setSplitModal: {

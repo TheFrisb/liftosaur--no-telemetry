@@ -187,38 +187,6 @@ export class Service {
     this.client = client;
   }
 
-  public async googleSignIn(
-    token: string,
-    id: string,
-    args: { forcedUserEmail?: string }
-  ): Promise<IGetStorageResponse> {
-    const historylimit = 20;
-    const body = JSON.stringify({
-      token,
-      id,
-      forceuseremail: args.forcedUserEmail,
-      historylimit,
-    });
-    const response = await this.client(`${__API_HOST__}/api/signin/google`, {
-      method: "POST",
-      body: body,
-      credentials: "include",
-      headers: Service_nativeClientHeaders(),
-    });
-    const json: IGetStorageResponse = await response.json();
-    json.storage.history = await this.getAllHistoryRecords({
-      alreadyFetchedHistory: json.storage.history,
-      historyLimit: historylimit,
-    });
-    return {
-      email: json.email,
-      storage: json.storage,
-      user_id: json.user_id,
-      is_new_user: json.is_new_user,
-      session: json.session,
-    };
-  }
-
   public async getAllHistoryRecords(args: {
     alreadyFetchedHistory?: IHistoryRecord[];
     historyLimit?: number;
@@ -268,96 +236,6 @@ export class Service {
     return json.history;
   }
 
-  public async appleSignIn(code: string, idToken: string, id: string): Promise<IGetStorageResponse> {
-    const historylimit = 20;
-    const response = await this.client(`${__API_HOST__}/api/signin/apple`, {
-      method: "POST",
-      body: JSON.stringify({
-        code,
-        idToken,
-        id,
-        historylimit,
-      }),
-      credentials: "include",
-      headers: Service_nativeClientHeaders(),
-    });
-    const json: IGetStorageResponse = await response.json();
-    json.storage.history = await this.getAllHistoryRecords({
-      alreadyFetchedHistory: json.storage.history,
-      historyLimit: historylimit,
-    });
-    return {
-      email: json.email,
-      storage: json.storage,
-      user_id: json.user_id,
-      is_new_user: json.is_new_user,
-      session: json.session,
-    };
-  }
-
-  public async emailSignUp(email: string, password: string, id: string): Promise<IEmailAuthResponse> {
-    return this.emailAuth(`${__API_HOST__}/api/signup/email`, { email, password, id });
-  }
-
-  public async emailSignIn(email: string, password: string, id: string): Promise<IEmailAuthResponse> {
-    return this.emailAuth(`${__API_HOST__}/api/signin/email`, { email, password, id });
-  }
-
-  private async emailAuth(url: string, body: Record<string, string>): Promise<IEmailAuthResponse> {
-    const historylimit = 20;
-    let response: Response;
-    let json: IGetStorageResponse & { status?: string; error?: string; providers?: string[] };
-    try {
-      response = await this.client(url, {
-        method: "POST",
-        body: JSON.stringify({ ...body, historylimit }),
-        credentials: "include",
-        headers: Service_nativeClientHeaders(),
-      });
-      json = await response.json();
-    } catch (e) {
-      return { type: "error", error: "network_error" };
-    }
-    if (!response.ok) {
-      return { type: "error", error: json.error || "unknown_error", providers: json.providers };
-    }
-    if (json.status === "confirmation_sent") {
-      return { type: "confirmation_sent" };
-    }
-    json.storage.history = await this.getAllHistoryRecords({
-      alreadyFetchedHistory: json.storage.history,
-      historyLimit: historylimit,
-    });
-    return {
-      type: "success",
-      response: {
-        email: json.email,
-        storage: json.storage,
-        user_id: json.user_id,
-        is_new_user: json.is_new_user,
-        session: json.session,
-      },
-    };
-  }
-
-  public async forgotPassword(email: string): Promise<{ error?: string; providers?: string[] }> {
-    try {
-      const response = await this.client(`${__API_HOST__}/api/auth/forgotpassword`, {
-        method: "POST",
-        body: JSON.stringify({ email }),
-        credentials: "include",
-        headers: Service_nativeClientHeaders(),
-      });
-      if (response.ok) {
-        return {};
-      }
-      const json = await response.json().catch(() => ({}));
-      return { error: json.error || "unknown_error", providers: json.providers };
-    } catch (e) {
-      return { error: "network_error" };
-    }
-  }
-
   public async resetPassword(token: string, password: string): Promise<{ error?: string }> {
     try {
       const response = await this.client(`${__API_HOST__}/api/auth/resetpassword`, {
@@ -391,24 +269,6 @@ export class Service {
       return { error: json.error || "unknown_error" };
     } catch (e) {
       return { error: "network_error" };
-    }
-  }
-
-  public async changePassword(currentPassword: string | undefined, newPassword: string): Promise<string | undefined> {
-    try {
-      const response = await this.client(`${__API_HOST__}/api/auth/changepassword`, {
-        method: "POST",
-        body: JSON.stringify({ currentPassword, newPassword }),
-        credentials: "include",
-        headers: Service_nativeClientHeaders(),
-      });
-      if (response.ok) {
-        return undefined;
-      }
-      const json = await response.json().catch(() => ({}));
-      return json.error || "unknown_error";
-    } catch (e) {
-      return "network_error";
     }
   }
 
@@ -841,13 +701,6 @@ export class Service {
     } catch {
       return { clear: false };
     }
-  }
-
-  public async deleteAccount(): Promise<boolean> {
-    const url = UrlUtils_build(`${__API_HOST__}/api/deleteaccount`);
-    const response = await this.client(url.toString(), { method: "DELETE", credentials: "include" });
-    const json = await response.json();
-    return json.data === "ok";
   }
 
   public async postShortUrl(urlToShorten: string, type: string, src?: string): Promise<string> {

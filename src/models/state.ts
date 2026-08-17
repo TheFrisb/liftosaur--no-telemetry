@@ -160,7 +160,6 @@ export interface IState {
   viewExerciseType?: IExerciseType;
   adminKey?: string;
   showWhatsNew?: boolean;
-  showSignupRequest?: boolean;
   showHearAboutUs?: boolean;
   toast?: string;
   tour?: IStateTour;

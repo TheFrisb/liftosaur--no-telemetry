@@ -6,7 +6,6 @@ import { Dialog_alert } from "../utils/dialog";
 import { Program_getProgram } from "../models/program";
 import { useThunkReducer } from "../utils/useThunkReducer";
 import {
-  Thunk_fetchStorage,
   Thunk_sync2,
   Thunk_postevent,
   Thunk_log,
@@ -20,7 +19,6 @@ import {
   Thunk_handleWatchStorageMerge,
   Thunk_reloadStorageFromDisk,
   Thunk_fetchInitial,
-  Thunk_debugTestLogin,
 } from "../ducks/thunks";
 import { Service } from "../api/service";
 import { IAudioInterface } from "../lib/audioInterface";
@@ -122,16 +120,6 @@ export function AppView(props: IProps): JSX.Element | null {
     return ScreenRemovalCleanup_subscribe(dispatch);
   }, []);
 
-  useEffect(() => {
-    if (typeof __DEV__ !== "undefined" && __DEV__) {
-      // setTimeout so a CDP-eval caller returns before the heavy login work saturates the JS
-      // thread — evaluating it inline can segfault Hermes' debugger VM
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      (globalThis as any).debugLogin = (apiKey?: string) =>
-        new Promise((resolve) => setTimeout(() => dispatch(Thunk_debugTestLogin(apiKey, resolve)), 0));
-    }
-  }, []);
-
   useAppliedTextSize(state.storage.settings);
 
   useLoopCatcher();
@@ -151,17 +139,6 @@ export function AppView(props: IProps): JSX.Element | null {
     }
     prevShowCorruptedState.current = showCorruptedState;
   }, [isNavReady, showCorruptedState]);
-
-  const prevShowSignupRequest = useRef(false);
-  useEffect(() => {
-    if (!isNavReady) {
-      return;
-    }
-    if (state.showSignupRequest && !prevShowSignupRequest.current) {
-      navigateToModal("signupRequestModal");
-    }
-    prevShowSignupRequest.current = !!state.showSignupRequest;
-  }, [isNavReady, state.showSignupRequest]);
 
   useEffect(() => {
     if (!isNavReady) {
@@ -194,15 +171,7 @@ export function AppView(props: IProps): JSX.Element | null {
   };
 
   useEffect(() => {
-    const url =
-      typeof window !== "undefined" ? UrlUtils_build(window.location.href, "https://liftosaur.com") : undefined;
-    const urlUserId = url != null ? url.searchParams.get("userid") || undefined : undefined;
-    if (state.adminKey != null && urlUserId != null) {
-      const storageId = url != null ? url.searchParams.get("storageid") || undefined : undefined;
-      dispatch(Thunk_fetchStorage(storageId));
-    } else {
-      dispatch(Thunk_sync2({ force: true }));
-    }
+    dispatch(Thunk_sync2({ force: true }));
     window.addEventListener("click", (e) => {
       let button: HTMLElement | undefined;
       let el: HTMLElement | undefined = e.target as HTMLElement;

@@ -5,7 +5,7 @@ import type { INavigateOpts } from "../navigation/navigationService";
 import type { IAllScreenParamList } from "../navigation/types";
 
 import { getNavigationService } from "../navigation/navUtils";
-import { IGetStorageResponse, IPostSyncResponse, Service } from "../api/service";
+import { IPostSyncResponse, Service } from "../api/service";
 import { lb } from "lens-shmens";
 import {
   Program_getProgram,
@@ -19,8 +19,6 @@ import {
   Program_exportProgramToFile,
   Program_exportProgramToLink,
 } from "../models/program";
-import { getGoogleAccessToken } from "../utils/googleAccessToken";
-import { SignIn_google, SignIn_apple, SignOut_google } from "../utils/signIn";
 import { Platform } from "react-native";
 import { Dialog_confirm, Dialog_alert } from "../utils/dialog";
 import {
@@ -82,7 +80,6 @@ import {
 } from "../utils/subscriptions";
 import {
   SendMessage_isIos,
-  SendMessage_toIosWithResult,
   SendMessage_toIos,
   SendMessage_print,
   SendMessage_toAndroid,
@@ -117,7 +114,6 @@ import { IImportLinkData, ImportFromLink_importFromLink } from "../utils/importF
 import { getLatestMigrationVersion } from "../migrations/migrations";
 import { LogUtils_log } from "../utils/log";
 import { lg } from "../utils/posthog";
-import { UrlUtils_build } from "../utils/url";
 import { ImportFromLiftosaur_convertLiftosaurCsvToHistoryRecords } from "../utils/importFromLiftosaur";
 import { ImportFromHevy_convertHevyCsvToHistoryRecords } from "../utils/importFromHevy";
 import { Sync_getStorageUpdate2 } from "../utils/sync";
@@ -138,72 +134,14 @@ import {
 } from "../pages/planner/models/plannerProgram";
 import { Weight_oppositeUnit } from "../models/weight";
 import { ICollectionVersions } from "../models/versionTracker";
-import { DeviceId_get } from "../utils/deviceId";
 import {
   LiveActivityManager_updateProgressLiveActivity,
   LiveActivityManager_updateLiveActivityForNextEntry,
 } from "../utils/liveActivityManager";
-import { KeychainStore_setAuthToken, KeychainStore_clearAuthToken, IAuthToken } from "../utils/keychainStore";
-import { NativeWatchBridge_sendAuthToWatch, NativeWatchBridge_sendClearAuthToWatch } from "../utils/nativeWatchBridge";
+import { NativeWatchBridge_sendClearAuthToWatch } from "../utils/nativeWatchBridge";
 
 export class NoRetryError extends Error {
   public noretry = true;
-}
-
-export function Thunk_googleSignIn(cb?: (state: IState) => void): IThunk {
-  return async (dispatch, getState, env) => {
-    if (Platform.OS !== "web") {
-      const result = await SignIn_google();
-      if (result?.idToken == null && result?.accessToken == null) {
-        if (cb) {
-          cb(getState());
-        }
-        return;
-      }
-      const token = result.idToken || result.accessToken!;
-      const state = getState();
-      const userId = state.user?.id || state.storage.tempUserId;
-      const loginResult = await load(dispatch, "Logging in", async () => {
-        return env.service.googleSignIn(token, userId, {});
-      });
-      await load(dispatch, "Signing in", () => {
-        return handleLogin(dispatch, loginResult, env.service.client, userId);
-      });
-      if (cb) {
-        cb(getState());
-      }
-      dispatch(Thunk_sync2());
-      return;
-    }
-    const url = UrlUtils_build(window.location.href);
-    const forcedUserEmail = url.searchParams.get("forceuseremail");
-    if (forcedUserEmail == null) {
-      const accessToken = await getGoogleAccessToken();
-      if (accessToken != null) {
-        const state = getState();
-        const userId = state.user?.id || state.storage.tempUserId;
-        const result = await load(dispatch, "Logging in", async () => {
-          return env.service.googleSignIn(accessToken, userId, {});
-        });
-        await load(dispatch, "Signing in", () => {
-          return handleLogin(dispatch, result, env.service.client, userId);
-        });
-        if (cb) {
-          cb(getState());
-        }
-        dispatch(Thunk_sync2());
-      }
-    } else {
-      const state = getState();
-      const userId = state.user?.id || state.storage.tempUserId;
-      const result = await env.service.googleSignIn(forcedUserEmail, userId, { forcedUserEmail });
-      await load(dispatch, "Logging in", () => handleLogin(dispatch, result, env.service.client, userId));
-      if (cb) {
-        cb(getState());
-      }
-      dispatch(Thunk_sync2());
-    }
-  };
 }
 
 export interface IEmailAuthResult {
@@ -212,102 +150,9 @@ export interface IEmailAuthResult {
   confirmationSent?: boolean;
 }
 
-export function Thunk_emailAuth(
-  mode: "signin" | "signup",
-  email: string,
-  password: string,
-  cb: (result: IEmailAuthResult, state: IState) => void
-): IThunk {
-  return async (dispatch, getState, env) => {
-    dispatch(Thunk_postevent(`email-${mode}`));
-    const state = getState();
-    const userId = state.user?.id || state.storage.tempUserId;
-    const result = await load(dispatch, "Logging in", () => {
-      return mode === "signup"
-        ? env.service.emailSignUp(email, password, userId)
-        : env.service.emailSignIn(email, password, userId);
-    });
-    if (result.type === "success") {
-      await load(dispatch, "Signing in", () => handleLogin(dispatch, result.response, env.service.client, userId));
-      dispatch(Thunk_sync2());
-      cb({}, getState());
-    } else if (result.type === "confirmation_sent") {
-      cb({ confirmationSent: true }, getState());
-    } else {
-      cb({ error: result.error, providers: result.providers }, getState());
-    }
-  };
-}
-
-export function Thunk_forgotPassword(email: string, cb: (result: IEmailAuthResult) => void): IThunk {
-  return async (dispatch, getState, env) => {
-    dispatch(Thunk_postevent("email-forgot-password"));
-    const result = await load(dispatch, "Sending email", () => env.service.forgotPassword(email));
-    cb(result);
-  };
-}
-
 export function Thunk_postevent(action: string, extra?: Record<string, string | number>): IThunk {
   return async (dispatch, getState, env) => {
     lg(action, extra, env.service, getState().user?.id || getState().storage.tempUserId);
-  };
-}
-
-export function Thunk_appleSignIn(cb?: (state: IState) => void): IThunk {
-  return async (dispatch, getState, env) => {
-    dispatch(Thunk_postevent("apple-sign-in"));
-    let id_token: string | undefined;
-    let code: string | undefined;
-    if (Platform.OS !== "web") {
-      const signInResult = await SignIn_apple();
-      if (signInResult == null) {
-        if (cb) {
-          cb(getState());
-        }
-        return;
-      }
-      id_token = signInResult.idToken;
-      code = signInResult.code ?? "";
-    } else if (SendMessage_isIos()) {
-      const result = await SendMessage_toIosWithResult<{ id_token: string; code: string } | { error: string }>({
-        type: "signInWithApple",
-      });
-      if (!result) {
-        return;
-      }
-      if ("error" in result) {
-        Dialog_alert(result.error);
-        return;
-      } else {
-        ({ id_token, code } = result);
-      }
-    } else {
-      if (!window.AppleID?.auth) {
-        Dialog_alert("Apple Sign In is not available");
-        if (cb) {
-          cb(getState());
-        }
-        return;
-      }
-      const response = await window.AppleID.auth.signIn();
-      ({ id_token, code } = response.authorization);
-    }
-    if (id_token != null) {
-      const state = getState();
-      const userId = state.user?.id || state.storage.tempUserId;
-      const result = await load(dispatch, "Logging in", async () =>
-        env.service.appleSignIn(code ?? "", id_token!, userId)
-      );
-      await load(dispatch, "Signing in", () => handleLogin(dispatch, result, env.service.client, userId));
-      if (cb) {
-        cb(getState());
-      }
-      dispatch(Thunk_sync2());
-    } else {
-      if (cb) {
-        cb(getState());
-      }
-    }
   };
 }
 
@@ -348,26 +193,14 @@ export function Thunk_verifySubscriptionKey(): IThunk {
 }
 
 export function Thunk_logOut(cb?: () => void): IThunk {
-  return async (dispatch, getState, env) => {
-    dispatch(Thunk_postevent("log-out"));
+  return async (dispatch, getState) => {
+    // Kept as the local-reset primitive: Thunk_createAccount and Thunk_switchAccount both drive
+    // themselves through it and depend on cb firing. There is no remote session to end.
     if (getState().user?.id) {
-      const isDebugAccount = AdminDebug_isDebugAccountId(getState().storage.tempUserId);
-      await env.service.signout();
       dispatch({ type: "Logout" });
       updateState(dispatch, [lb<IState>().p("lastSyncedStorage").record(undefined)], "Clear last sync on logout");
-      // A debug sandbox borrows the device's native auth, so logging out of it must only drop the
-      // debug session - tearing down the keychain/Google/watch auth here would wipe the admin's own
-      // real persisted login.
-      if (!isDebugAccount) {
-        SendMessage_toIos({ type: "accountLogout" });
-        try {
-          await KeychainStore_clearAuthToken();
-        } catch (e) {
-          lg("ls-keychain-clear-auth-fail", { error: e instanceof Error ? e.message : String(e) });
-        }
-        await SignOut_google();
-        NativeWatchBridge_sendClearAuthToWatch();
-      }
+      SendMessage_toIos({ type: "accountLogout" });
+      NativeWatchBridge_sendClearAuthToWatch();
     }
     if (cb) {
       cb();
@@ -1207,20 +1040,6 @@ export function Thunk_reloadStorageFromDisk(): IThunk {
   };
 }
 
-export function Thunk_fetchStorage(storageId?: string): IThunk {
-  return async (dispatch, getState, env) => {
-    if (getState().errors.corruptedstorage == null) {
-      const result = await load(dispatch, "Loading from cloud", () => {
-        const state = getState();
-        const url = typeof window !== "undefined" ? UrlUtils_build(window.location.href) : undefined;
-        const userId = url != null ? url.searchParams.get("userid") : state.user?.id;
-        return env.service.getStorage(state.storage.tempUserId, userId || undefined, storageId, state.adminKey);
-      });
-      await handleLogin(dispatch, result, env.service.client, getState().user?.id || getState().storage.tempUserId);
-    }
-  };
-}
-
 export function Thunk_pushToEditProgram(dayData?: Required<IDayData>, key?: string): IThunk {
   return async (dispatch, getState) => {
     const state = getState();
@@ -1325,29 +1144,6 @@ export function Thunk_updateScreenParams<T extends IScreen>(params?: IScreenPara
   return async (_dispatch, _getState, env) => {
     if (env.navigationRef?.isReady()) {
       env.navigationRef.setParams(params as Record<string, unknown>);
-    }
-  };
-}
-
-export function Thunk_maybeRequestSignup(): IThunk {
-  return async (dispatch, getState) => {
-    try {
-      const history = getState().storage.history;
-      const state = getState();
-      const now = Date.now();
-      const signupRequests = state.storage.signupRequests;
-      const lastsignupRequest = signupRequests[signupRequests.length - 1];
-      if (
-        state.user?.id == null &&
-        history.length > 8 &&
-        signupRequests.length < 3 &&
-        (!lastsignupRequest || now - lastsignupRequest > 1000 * 60 * 60 * 24 * 14)
-      ) {
-        dispatch(Thunk_postevent("request-signup"));
-        updateState(dispatch, [lb<IState>().p("showSignupRequest").record(true)], "Show signup request");
-      }
-    } catch (error) {
-      console.error(error);
     }
   };
 }
@@ -1887,25 +1683,6 @@ export function Thunk_fetchAccounts(cb: (accounts: IAccount[]) => void): IThunk 
   };
 }
 
-export function Thunk_deleteAccountRemote(cb?: (result: boolean) => void): IThunk {
-  return async (dispatch, getState, env) => {
-    await load(dispatch, "Delete cloud account", () => {
-      return new Promise(async (resolve) => {
-        dispatch(Thunk_postevent("delete-remove-account"));
-        const result = await env.service.deleteAccount();
-        dispatch(
-          Thunk_logOut(() => {
-            if (cb) {
-              cb(result);
-              resolve(result);
-            }
-          })
-        );
-      });
-    });
-  };
-}
-
 export function Thunk_switchAccount(id: string): IThunk {
   return async (dispatch, getState, env) => {
     dispatch(
@@ -2011,44 +1788,6 @@ export function Thunk_adminEnableServerSync(adminKey: string): IThunk {
       "Debug: enable server sync"
     );
     dispatch(Thunk_sync2({ force: true, log: true }));
-  };
-}
-
-export function Thunk_debugTestLogin(
-  apiKey?: string,
-  cb?: (result: { userId: string; email: string; apiKeyBound: boolean } | { error: string }) => void
-): IThunk {
-  return async (dispatch, getState, env) => {
-    try {
-      const userId = `test_${UidFactory_generateUid(8)}`;
-      const email = `${userId}@test.liftosaur.com`;
-      const result = await env.service.googleSignIn(email, userId, { forcedUserEmail: email });
-      if (result.email == null) {
-        cb?.({ error: "Sign in failed - forceuseremail only works against a local dev server" });
-        return;
-      }
-      // Setup before handleLogin so a failure (e.g. non-local backend without the dev route)
-      // doesn't leave the app committed to a half-provisioned account. The signin above already
-      // replaced the session cookie though, so on failure also sign out rather than keep
-      // HTTP-layer auth pointing at the throwaway account.
-      let setup: { apiKeyBound: boolean; key: string };
-      try {
-        setup = await env.service.postSetupTestAccount(apiKey, result.session);
-      } catch (e) {
-        await env.service.signout().catch(() => undefined);
-        throw e;
-      }
-      await handleLogin(dispatch, result, env.service.client, getState().user?.id || getState().storage.tempUserId);
-      updateState(
-        dispatch,
-        [lb<IState>().p("storage").p("subscription").p("key").record(setup.key)],
-        "Set test account subscription key"
-      );
-      dispatch(Thunk_sync2());
-      cb?.({ userId: result.user_id, email: result.email, apiKeyBound: setup.apiKeyBound });
-    } catch (e) {
-      cb?.({ error: e instanceof Error ? e.message : String(e) });
-    }
   };
 }
 
@@ -2332,86 +2071,6 @@ function _load<T>(
         }, 1000);
       }
     });
-}
-
-async function handleLogin(
-  dispatch: IDispatch,
-  result: IGetStorageResponse,
-  client: Window["fetch"],
-  oldUserId?: string
-): Promise<void> {
-  try {
-    if (result.email != null) {
-      dispatch(Thunk_postevent("login"));
-      let storage: IStorage;
-      const storageResult = Storage_get(result.storage, true);
-      const service = new Service(client);
-      if (storageResult.success) {
-        storage = storageResult.data;
-      } else {
-        storage = result.storage;
-        const userid = result.user_id || result.storage.tempUserId || `missing-${UidFactory_generateUid(8)}`;
-        await service.postDebug(userid, JSON.stringify(result.storage), { local: "false" });
-      }
-      storage.tempUserId = result.user_id;
-      storage.email = result.email;
-      if (result.is_new_user) {
-        if (oldUserId) {
-          try {
-            await service.postDebug(oldUserId, JSON.stringify(window.state || {}), {
-              new_userid: result.user_id,
-              email: result.email,
-            });
-          } catch (e) {
-            console.error("Failed to upload debug data for old user", e);
-          }
-        }
-      }
-      if (oldUserId === result.user_id) {
-        dispatch(Thunk_postevent("login-same-user"));
-        updateState(dispatch, [lb<IState>().p("lastSyncedStorage").record(storage)], "Set last synced on login");
-        dispatch({ type: "Login", email: result.email, userId: result.user_id });
-        if (storage.subscription.key !== result.key) {
-          updateState(
-            dispatch,
-            [lb<IState>().p("storage").p("subscription").p("key").record(result.key)],
-            "Set subscription key from login"
-          );
-        }
-      } else {
-        dispatch(Thunk_postevent("login-different-user"));
-        storage.subscription.key = result.key;
-        const newState = await getInitialState(client, { storage, deviceId: await DeviceId_get() });
-        newState.lastSyncedStorage = ObjectUtils_clone(newState.storage);
-        newState.user = { id: result.user_id, email: result.email };
-        dispatch({ type: "ReplaceState", state: newState });
-      }
-      dispatch(Thunk_fetchInitial());
-      SendMessage_toIos({ type: "authChanged", userId: result.user_id });
-      if (result.session) {
-        const auth: IAuthToken = {
-          token: result.session,
-          expiresAt: Math.floor(Date.now() / 1000) + 10 * 365 * 24 * 60 * 60,
-          userId: result.user_id,
-        };
-        try {
-          await KeychainStore_setAuthToken(auth);
-        } catch (e) {
-          lg("ls-keychain-set-auth-fail", { error: e instanceof Error ? e.message : String(e) });
-        }
-        NativeWatchBridge_sendAuthToWatch(auth);
-      }
-    } else if (result.key) {
-      updateState(
-        dispatch,
-        [lb<IState>().p("storage").p("subscription").p("key").record(result.key)],
-        "Set subscription free user key"
-      );
-    }
-  } catch (error) {
-    console.error(error);
-    throw error;
-  }
 }
 
 interface IIapSubscribeArgs {

@@ -79,7 +79,6 @@ const transparentNavTheme = {
 };
 import { SafeAreaProvider, initialWindowMetrics } from "react-native-safe-area-context";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
-import { GoogleSignin } from "@react-native-google-signin/google-signin";
 import { reducerWrapper, defaultOnActions, getInitialState, getIdbKey, IAction } from "./ducks/reducer";
 import { useThunkReducer } from "./utils/useThunkReducer";
 import { Service } from "./api/service";
@@ -151,7 +150,6 @@ import {
   Thunk_refreshLiveActivity,
   Thunk_handleWatchStorageMerge,
   Thunk_reloadStorageFromDisk,
-  Thunk_debugTestLogin,
 } from "./ducks/thunks";
 import { IapAdapter } from "./utils/iap";
 import { HealthAdapter } from "./utils/health";
@@ -166,12 +164,6 @@ import {
   PerfScorecard_flush,
   PerfScorecard_setContextProvider,
 } from "./utils/perfScorecard";
-
-GoogleSignin.configure({
-  webClientId: "944666871420-p8kv124sgte8o0p6ev2ah6npudsl7e4f.apps.googleusercontent.com",
-  iosClientId: "944666871420-of5rtcpja10vsp2jbe5m6amob7u5qvjq.apps.googleusercontent.com",
-  offlineAccess: false,
-});
 
 function AppInner(props: { initialState: IState; persistence: Persistence }): React.JSX.Element {
   const persistence = props.persistence;
@@ -210,16 +202,6 @@ function AppInner(props: { initialState: IState; persistence: Persistence }): Re
 
   useEffect(() => {
     return ScreenRemovalCleanup_subscribe(dispatch);
-  }, []);
-
-  useEffect(() => {
-    if (__DEV__) {
-      // setTimeout so a CDP-eval caller returns before the heavy login work saturates the JS
-      // thread — evaluating it inline can segfault Hermes' debugger VM
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      (globalThis as any).debugLogin = (apiKey?: string) =>
-        new Promise((resolve) => setTimeout(() => dispatch(Thunk_debugTestLogin(apiKey, resolve)), 0));
-    }
   }, []);
 
   useEffect(() => {

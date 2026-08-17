@@ -1,11 +1,8 @@
 import "../global.css";
 import React, { useMemo, useRef, useState, useEffect } from "react";
-import { ActivityIndicator, AppState, InteractionManager, Linking, NativeModules, Platform, View } from "react-native";
-import { Client as RollbarClient } from "rollbar-react-native";
-import RB from "rollbar";
-import { RollbarUtils_config } from "./utils/rollbar";
-import { AppAttribution_get } from "./utils/appAttribution";
-import { Ota_init, Ota_activeBundleIdSync } from "./utils/ota";
+import { ActivityIndicator, AppState, InteractionManager, Linking, Platform, View } from "react-native";
+import { RollbarUtils_installInertGlobal } from "./utils/rollbar";
+import { Ota_init } from "./utils/ota";
 import { RN_COMMIT_HASH, RN_FULL_COMMIT_HASH } from "./rnBuildInfo";
 import {
   localdomain,
@@ -15,8 +12,6 @@ import {
   localapiport,
   localstreamingapiport,
 } from "./localdomain";
-
-declare let Rollbar: RB;
 
 declare let __HOST__: string;
 
@@ -53,100 +48,7 @@ globalAny.__FULL_COMMIT_HASH__ = RN_FULL_COMMIT_HASH;
 globalAny.__BUNDLE_VERSION_IOS__ = 1;
 globalAny.__BUNDLE_VERSION_ANDROID__ = 1;
 
-interface IRollbarFrame {
-  filename?: string;
-}
-interface IRollbarPayload {
-  body?: {
-    trace?: { frames?: IRollbarFrame[] };
-    trace_chain?: { frames?: IRollbarFrame[] }[];
-  };
-}
-
-// Rollbar source-map matching: sourcemaps are uploaded as bundle/<updateId>-<platform>.js
-// (see scripts/uploadRnSourcemaps.sh). Rewrite any frame whose filename looks like our
-// JS bundle to that canonical URL. Falls back to "embedded" when no OTA bundle is active.
-const BUNDLE_FRAME_PATTERN = /main\.jsbundle|index\.android\.bundle|\/updates\/[^/]+\/[^/]+\/[^/]+\//;
-
-function rewriteRollbarFrames(payload: IRollbarPayload): void {
-  const updateId = Ota_activeBundleIdSync() ?? "embedded";
-  const canonical = `https://www.liftosaur.com/bundle/${updateId}-${Platform.OS}.js`;
-  const traces = [payload?.body?.trace, ...(payload?.body?.trace_chain ?? [])];
-  for (const trace of traces) {
-    const frames = trace?.frames;
-    if (!Array.isArray(frames)) {
-      continue;
-    }
-    for (const f of frames) {
-      if (typeof f?.filename !== "string") {
-        continue;
-      }
-      if (!BUNDLE_FRAME_PATTERN.test(f.filename)) {
-        continue;
-      }
-      f.filename = canonical;
-    }
-  }
-}
-
-// JS-reported items don't pass through the native Rollbar SDKs, so mirror the
-// client.ios/client.android fields those SDKs attach to native crash reports.
-// rollbar-react-native builds the same attributes natively for its
-// captureDeviceInfo option, but nests them under client.os — fetch them
-// directly and place them at the path native crashes use.
-function rollbarClientAttribution(): Record<string, unknown> {
-  let device: Record<string, unknown> = {};
-  try {
-    const native = (NativeModules as { RollbarReactNative?: { deviceAttributes?: () => string } }).RollbarReactNative;
-    const raw = native?.deviceAttributes?.();
-    device = raw ? (JSON.parse(raw) as Record<string, unknown>) : {};
-  } catch {
-    device = {};
-  }
-  if (Platform.OS === "ios") {
-    return { ios: device };
-  }
-  if (Platform.OS === "android") {
-    // deviceAttributes lacks version_code, which native crash reports do include
-    return { android: { ...device, version_code: AppAttribution_get().androidVersion } };
-  }
-  return {};
-}
-
-const rollbarClient = new RollbarClient({
-  accessToken: "f29180c0746c4922996ff41dfc2527d2",
-  captureUncaught: true,
-  captureUnhandledRejections: true,
-  payload: {
-    environment: Platform.OS === "ios" ? "ios-rn" : "android-rn",
-    client: {
-      javascript: {
-        source_map_enabled: true,
-        code_version: RN_FULL_COMMIT_HASH,
-        guess_uncaught_frames: true,
-      },
-      ...rollbarClientAttribution(),
-    },
-  },
-  transform: rewriteRollbarFrames,
-});
-
-const rollbarShim = {
-  error: (obj: unknown, extra?: unknown) => rollbarClient.error(obj as never, extra as never),
-  warning: (obj: unknown, extra?: unknown) => rollbarClient.warning(obj as never, extra as never),
-  warn: (obj: unknown, extra?: unknown) => rollbarClient.warning(obj as never, extra as never),
-  info: (obj: unknown, extra?: unknown) => rollbarClient.info(obj as never, extra as never),
-  debug: (obj: unknown, extra?: unknown) => rollbarClient.debug(obj as never, extra as never),
-  critical: (obj: unknown, extra?: unknown) => rollbarClient.critical(obj as never, extra as never),
-  log: (obj: unknown, extra?: unknown) => rollbarClient.log(obj as never, extra as never),
-  configure: (config: { payload?: { person?: { id?: string; email?: string; username?: string } } }) => {
-    const person = config?.payload?.person;
-    if (person?.id) {
-      rollbarClient.setPerson(person.id, person.username ?? null, person.email ?? null);
-    }
-  },
-};
-(globalThis as unknown as { Rollbar: unknown }).Rollbar = rollbarShim;
+RollbarUtils_installInertGlobal();
 
 if (__DEV__) {
   const formatTime = (): string => {
@@ -200,7 +102,6 @@ import {
   NativeWatchBridge_sendClearAuthToWatch,
 } from "./utils/nativeWatchBridge";
 import { KeychainStore_getAuthToken, KeychainStore_clearAuthToken } from "./utils/keychainStore";
-import { lg } from "./utils/posthog";
 import { WatchStorageFilter_filterJson } from "./utils/watchStorageFilter";
 import { AdminDebug_isDebugAccountId } from "./models/adminDebug";
 import { lb } from "lens-shmens";
@@ -357,18 +258,6 @@ function AppInner(props: { initialState: IState; persistence: Persistence }): Re
     }
   }, [state.storage.settings.alwaysOnDisplay]);
 
-  // In a debug sandbox keep the Rollbar person anonymous - the target-derived id must never leave
-  // the device. The `if (!personId) return` guard below then skips the identity-emitting path.
-  const isDebugSandbox = AdminDebug_isDebugAccountId(state.storage.tempUserId);
-  const personId = isDebugSandbox ? undefined : (state.user?.id ?? state.storage.tempUserId);
-  const personEmail = state.user && !isDebugSandbox ? state.storage.email : undefined;
-  useEffect(() => {
-    if (!personId) {
-      return;
-    }
-    Rollbar.configure(RollbarUtils_config({ person: { id: personId, email: personEmail } }));
-  }, [personId, personEmail]);
-
   useEffect(() => {
     const handleLink = (url: string | null): void => {
       if (!url) {
@@ -506,13 +395,7 @@ function AppInner(props: { initialState: IState; persistence: Persistence }): Re
               NativeWatchBridge_sendAuthToWatch(auth);
             } else {
               if (auth && auth.token && auth.userId !== currentUserId) {
-                lg("ls-keychain-stale-on-request", {
-                  storedUserId: auth.userId || "",
-                  currentUserId: currentUserId || "",
-                });
-                KeychainStore_clearAuthToken().catch((e) =>
-                  lg("ls-keychain-clear-stale-fail", { error: e instanceof Error ? e.message : String(e) })
-                );
+                KeychainStore_clearAuthToken().catch((e) => console.warn("Keychain clear failed", e));
                 NativeWatchBridge_sendClearAuthToWatch();
               } else {
                 NativeWatchBridge_sendNoAuthToWatch();
@@ -520,7 +403,7 @@ function AppInner(props: { initialState: IState; persistence: Persistence }): Re
             }
           })
           .catch((e) => {
-            lg("ls-keychain-get-auth-fail", { error: e instanceof Error ? e.message : String(e) });
+            console.warn("Keychain read failed", e);
             NativeWatchBridge_sendNoAuthToWatch();
           });
       }
@@ -537,18 +420,12 @@ function AppInner(props: { initialState: IState; persistence: Persistence }): Re
         if (currentUserId && auth.userId === currentUserId) {
           NativeWatchBridge_sendAuthToWatch(auth);
         } else {
-          lg("ls-keychain-stale-on-startup", {
-            storedUserId: auth.userId || "",
-            currentUserId: currentUserId || "",
-          });
-          KeychainStore_clearAuthToken().catch((e) =>
-            lg("ls-keychain-clear-stale-fail", { error: e instanceof Error ? e.message : String(e) })
-          );
+          KeychainStore_clearAuthToken().catch((e) => console.warn("Keychain clear failed", e));
           NativeWatchBridge_sendClearAuthToWatch();
         }
       })
       .catch((e) => {
-        lg("ls-keychain-get-auth-fail-startup", { error: e instanceof Error ? e.message : String(e) });
+        console.warn("Keychain read failed on startup", e);
       });
   }, []);
 

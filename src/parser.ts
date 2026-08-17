@@ -11,13 +11,10 @@ import { IScriptFunctions } from "./liftoscriptFns";
 import { Weight_build } from "./models/weight";
 import { IUnit, IWeight, IProgramState, IPercentage, IDayData, IExerciseType, ISettings } from "./types";
 import type { Tree } from "@lezer/common";
-import RB from "rollbar";
 import { IProgramMode } from "./models/program";
 import { ILiftoscriptEvaluatorUpdate } from "./liftoscriptEvaluator";
 import { Dialog_alert } from "./utils/dialog";
 import memoize from "micro-memoize";
-
-declare let Rollbar: RB;
 
 const lastAlertDisplayedTs: Partial<Record<string, number>> = {};
 
@@ -246,12 +243,6 @@ export class ScriptRunner {
   }
 
   private static reportError(msg: string, error?: Error): void {
-    if (typeof Rollbar === "undefined") {
-      return;
-    }
-    const payload = {
-      error: error ? { message: error.message, name: error.name, stack: error.stack } : undefined,
-    };
-    Rollbar.error(msg, payload);
+    console.error(msg, error);
   }
 }

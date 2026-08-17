@@ -742,18 +742,6 @@ export class Service {
     return JSON.parse(await Encoder_decode(json.storage));
   }
 
-  public async getExceptionData(id: string): Promise<string | undefined> {
-    const apiUrl = UrlUtils_build(`${__API_HOST__}/api/exception/${id}`);
-    try {
-      const result = await this.client(apiUrl.toString(), { credentials: "include" });
-      const json = await result.json();
-      const s3Response = await this.client(json.url);
-      return s3Response.text();
-    } catch (_) {
-      return undefined;
-    }
-  }
-
   private async cache(key: string, fn: () => Promise<unknown>): Promise<unknown> {
     if (cachePromises[key] == null) {
       cachePromises[key] = fn();

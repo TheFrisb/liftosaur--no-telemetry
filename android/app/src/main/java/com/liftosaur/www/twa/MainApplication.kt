@@ -20,7 +20,6 @@ import com.liftosaur.www.twa.lftupdater.LftUpdaterPath
 import com.liftosaur.www.twa.liveactivity.LiftosaurLiveActivityPackage
 import com.liftosaur.www.twa.share.LiftosaurSharePackage
 import com.liftosaur.www.twa.timer.LiftosaurTimerPackage
-import com.rollbar.RollbarReactNative
 
 class MainApplication : Application(), ReactApplication {
 
@@ -60,7 +59,6 @@ class MainApplication : Application(), ReactApplication {
     }
     prefs.edit().putBoolean("launchInProgress", true).apply()
     LastTerminationHolder.set(EventReporterTombstone.consumeAndArm(this))
-    RollbarReactNative.init(this, "f29180c0746c4922996ff41dfc2527d2", "android-rn")
     loadReactNative(this)
   }
 

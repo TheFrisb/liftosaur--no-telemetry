@@ -5,7 +5,6 @@ import type { INavigateOpts } from "../navigation/navigationService";
 import type { IAllScreenParamList } from "../navigation/types";
 
 import { getNavigationService } from "../navigation/navUtils";
-import RB from "rollbar";
 import { IGetStorageResponse, IPostSyncResponse, Service } from "../api/service";
 import { lb } from "lens-shmens";
 import {
@@ -118,7 +117,6 @@ import { IImportLinkData, ImportFromLink_importFromLink } from "../utils/importF
 import { getLatestMigrationVersion } from "../migrations/migrations";
 import { LogUtils_log } from "../utils/log";
 import { lg } from "../utils/posthog";
-import { RollbarUtils_config } from "../utils/rollbar";
 import { UrlUtils_build } from "../utils/url";
 import { ImportFromLiftosaur_convertLiftosaurCsvToHistoryRecords } from "../utils/importFromLiftosaur";
 import { ImportFromHevy_convertHevyCsvToHistoryRecords } from "../utils/importFromHevy";
@@ -147,8 +145,6 @@ import {
 } from "../utils/liveActivityManager";
 import { KeychainStore_setAuthToken, KeychainStore_clearAuthToken, IAuthToken } from "../utils/keychainStore";
 import { NativeWatchBridge_sendAuthToWatch, NativeWatchBridge_sendClearAuthToWatch } from "../utils/nativeWatchBridge";
-
-declare let Rollbar: RB;
 
 export class NoRetryError extends Error {
   public noretry = true;
@@ -1351,8 +1347,7 @@ export function Thunk_maybeRequestSignup(): IThunk {
         updateState(dispatch, [lb<IState>().p("showSignupRequest").record(true)], "Show signup request");
       }
     } catch (error) {
-      const e = error as Error;
-      Rollbar.error(e);
+      console.error(error);
     }
   };
 }
@@ -1367,7 +1362,7 @@ export function Thunk_maybeShowOnloadModal(): IThunk {
         dispatch(Thunk_maybeRequestHearAboutUs());
       }
     } catch (error) {
-      Rollbar.error(error as Error);
+      console.error(error);
     }
   };
 }
@@ -1380,7 +1375,7 @@ export function Thunk_maybeRequestHearAboutUs(): IThunk {
         updateState(dispatch, [lb<IState>().p("showHearAboutUs").record(true)], "Show hear-about-us");
       }
     } catch (error) {
-      Rollbar.error(error as Error);
+      console.error(error);
     }
   };
 }
@@ -1702,7 +1697,6 @@ export function Thunk_importHevyData(rawCsv: string): IThunk {
         Dialog_alert(e.message);
       } else {
         console.error(e);
-        Rollbar.error(e as Error);
         Dialog_alert("Failed to import history from Hevy.");
       }
     }
@@ -1786,8 +1780,7 @@ export function Thunk_generateAndCopyLink(
       ClipboardUtils_copy(url);
       cb(url);
     } catch (error) {
-      const e = error as Error;
-      Rollbar.error(e);
+      console.error(error);
       ClipboardUtils_copy(link);
       cb(link);
     }
@@ -2330,10 +2323,7 @@ function _load<T>(
           `Failed loading`
         );
         if (type === "Logging in") {
-          Rollbar.error("Error while logging in", {
-            error: e instanceof Error ? e.message : String(e),
-          });
-          Rollbar.error(e);
+          console.error("Error while logging in", e);
         }
         reject(e);
       } else {
@@ -2353,7 +2343,6 @@ async function handleLogin(
   try {
     if (result.email != null) {
       dispatch(Thunk_postevent("login"));
-      Rollbar.configure(RollbarUtils_config({ person: { email: result.email, id: result.user_id } }));
       let storage: IStorage;
       const storageResult = Storage_get(result.storage, true);
       const service = new Service(client);

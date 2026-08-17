@@ -4,7 +4,6 @@ import { getLatestMigrationVersion } from "../migrations/migrations";
 import { UidFactory_generateUid } from "../utils/generator";
 import { Settings_build } from "../models/settings";
 import { IEither } from "../utils/types";
-import RB from "rollbar";
 import { IState, updateState } from "./state";
 import { lb } from "lens-shmens";
 import { IDispatch } from "../ducks/types";
@@ -28,8 +27,6 @@ import {
 import { IVersions, VersionTracker } from "./versionTracker";
 import { lg } from "../utils/posthog";
 import { Diagnostics_getLastActions, Diagnostics_setLastValidationErrors } from "../utils/diagnostics";
-
-declare let Rollbar: RB;
 
 function formatIssuePath(issue: v.GenericIssue): string {
   if (!issue.path || issue.path.length === 0) {
@@ -104,9 +101,6 @@ export function Storage_validateAndReport<T>(
     const error = result.error;
     lg("ls-corrupted-storage", { lastActions: JSON.stringify(Diagnostics_getLastActions()) });
     Diagnostics_setLastValidationErrors(error);
-    if (typeof Rollbar !== "undefined" && Rollbar != null) {
-      Rollbar.error(error.join("\n"), { state: JSON.stringify(data), type: name });
-    }
     console.error(`Error decoding ${name}`);
     console.log(data);
     error.forEach((e) => console.error(e));

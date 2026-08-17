@@ -41,7 +41,6 @@ import { SendMessage_toAndroid, SendMessage_toIos, SendMessage_print } from "../
 import { UrlUtils_build } from "../utils/url";
 import { AsyncQueue } from "../utils/asyncQueue";
 import { useLoopCatcher } from "../utils/useLoopCatcher";
-import RB from "rollbar";
 import { exceptionIgnores } from "../utils/rollbar";
 
 // typeof-guarded: Metro/webpack define __DEV__, but this module also runs under node (tests).
@@ -63,7 +62,6 @@ import { ClickTrackingContext } from "../utils/clickTracking";
 import { AppNavigator } from "../navigation/AppNavigator";
 import type { IScreen } from "../models/screen";
 
-declare let Rollbar: RB;
 declare let __COMMIT_HASH__: string;
 
 interface IProps {
@@ -346,42 +344,18 @@ export function AppView(props: IProps): JSX.Element | null {
       console.log("Error", error);
       const message = error instanceof Error ? error.message : error;
       if (message != null) {
-        console.log("Error Message", message);
-        Rollbar.error(error, (_err, data) => {
-          const uuid = data?.result?.uuid;
-          if (exceptionIgnores.every((ignore) => !message.includes(ignore))) {
-            service.postEvent({
-              type: "error",
-              commithash: __COMMIT_HASH__,
-              userId: userId,
-              timestamp: Date.now(),
-              message: typeof error === "string" ? error : error?.error?.message || "",
-              stack: typeof error === "string" ? "" : error?.error?.stack || "",
-              rollbar_id: uuid || "",
-            });
-          }
-        });
+        if (exceptionIgnores.every((ignore) => !message.includes(ignore))) {
+          console.error("Uncaught error", error);
+        }
       }
     };
     const onunhandledexception = (event: PromiseRejectionEvent): void => {
       const reason = event.reason;
       const message = typeof reason === "string" ? reason : reason.message;
       if (message != null) {
-        console.log("Exception Message", message);
-        Rollbar.error(reason, (_err, data) => {
-          const uuid = data?.result?.uuid;
-          if (exceptionIgnores.every((ignore) => !message.includes(ignore))) {
-            service.postEvent({
-              type: "error",
-              userId: userId,
-              timestamp: Date.now(),
-              commithash: __COMMIT_HASH__,
-              message: message || "",
-              stack: reason.stack || "",
-              rollbar_id: uuid || "",
-            });
-          }
-        });
+        if (exceptionIgnores.every((ignore) => !message.includes(ignore))) {
+          console.error("Unhandled rejection", reason);
+        }
       }
     };
     if (typeof window !== "undefined") {

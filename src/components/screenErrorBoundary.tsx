@@ -1,9 +1,6 @@
 import { Component, ErrorInfo, ReactNode } from "react";
 import { View, Pressable } from "react-native";
 import { TextRaw as Text } from "./primitives/text";
-import RB from "rollbar";
-
-declare let Rollbar: RB | undefined;
 
 interface INavigationLike {
   canGoBack?: () => boolean;
@@ -31,9 +28,7 @@ export class ScreenErrorBoundary extends Component<IProps, IState> {
     // Report here so the JS error + stack survives. Without a boundary a render-phase
     // throw tears down the Fabric tree and surfaces as an unactionable native
     // EXC_BAD_ACCESS in Hermes, captured by the native crash reporter instead of the JS one.
-    if (typeof Rollbar !== "undefined" && Rollbar != null) {
-      Rollbar.error(error, { componentStack: info.componentStack, screen: this.props.screenName });
-    }
+    console.error(`Screen error in ${this.props.screenName}`, error, info.componentStack);
   }
 
   // canGoBack() can throw while navigation is mid-transition/unmount, which is exactly the

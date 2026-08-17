@@ -76,10 +76,6 @@ import { lg } from "../utils/posthog";
 import { Equipment_getCurrentGym, Equipment_getEquipmentIdForExerciseType } from "../models/equipment";
 import { Stats_getCurrentMovingAverageBodyweight } from "../models/stats";
 import { Weight_build, Weight_eq } from "../models/weight";
-import { PerfTracker_recordEvent, PerfTracker_getSessionId } from "../utils/perfTracker";
-import { PerfEnabled_isEnabled, PerfEnabled_tier2 } from "../utils/perfEnabled";
-import { PerfProbe_onAction, PerfProbe_isTarget } from "../utils/perfSetCompleteProbe";
-import { PerfScorecard_recordAction } from "../utils/perfScorecard";
 
 declare let __COMMIT_HASH__: string;
 
@@ -544,10 +540,6 @@ export const reducerWrapper =
   (state, action) => {
     Diagnostics_setLastState(state);
     Diagnostics_recordAction({ ...action, time: DateUtils_formatHHMMSS(Date.now(), true) });
-    const perfOn = PerfEnabled_isEnabled();
-    const perfActionType = "type" in action ? action.type : "thunk";
-    const perfActionDesc = "type" in action && action.type === "UpdateState" ? action.desc : undefined;
-    const perfSyncStart = perfOn ? Date.now() : 0;
     let newState = reducer(state, action);
     const isMergingStorage = isExternalStorageMerge(action);
     const isStorageChanged = !isMergingStorage && Storage_isChanged(state.storage, newState.storage);
@@ -587,50 +579,20 @@ export const reducerWrapper =
           timerId = undefined;
           const userId = newState2.user?.id || newState2.storage.tempUserId;
           await IndexedDBUtils_set("current_account", userId);
-          const probeTarget = PerfProbe_isTarget();
           try {
-            const stats = await persistence.save(`liftosaur_${userId}`, {
+            await persistence.save(`liftosaur_${userId}`, {
               storage: newState2.storage,
               lastSyncedStorage: newState2.lastSyncedStorage,
             });
-            if (probeTarget) {
-              lg("perf-persist", {
-                stringify_ms: stats.stringifyMs,
-                write_ms: stats.writeMs,
-                bytes: stats.bytes,
-                shards: stats.shards.join(","),
-              });
-            }
           } catch (e) {
             // Write failed (e.g. quota) — the write cache wasn't updated, so the next
             // save retries these shards instead of skipping them as "unchanged"
-            lg("ls-persistence-save-error", { error: String(e) });
+            console.warn("Persistence save failed", e);
           }
         }, 100);
       }
     }
 
-    if (perfOn) {
-      const perfDurationMs = Date.now() - perfSyncStart;
-      PerfScorecard_recordAction(perfActionDesc ?? perfActionType, perfDurationMs);
-      if (
-        perfActionType === "CompleteSetAction" ||
-        perfActionType === "ChangeAMRAPAction" ||
-        perfActionType === "UpdateProgress"
-      ) {
-        PerfProbe_onAction(perfActionDesc ?? perfActionType, perfDurationMs);
-      }
-      if (PerfEnabled_tier2()) {
-        PerfTracker_recordEvent({
-          type: "action",
-          session: PerfTracker_getSessionId(),
-          action: perfActionType,
-          desc: perfActionDesc,
-          duration_ms: perfDurationMs,
-          ts: perfSyncStart,
-        });
-      }
-    }
     return newState;
   };
 

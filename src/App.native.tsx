@@ -17,17 +17,22 @@ declare let __HOST__: string;
 
 // Inject compile-time constants that are normally provided by webpack's DefinePlugin.
 // Metro doesn't have an equivalent, so we attach them to globalThis at module init.
-// Toggle the `useLocal` flag for local development vs production.
-// Dev hosts come from localdomain.js so each git worktree's native build targets
-// its own dev/api/streaming ports (see scripts/worktree-create.sh).
+// This build has no server, so the API hosts point at the RFC 2606 reserved TLD instead of
+// production: a code path that somehow bypassed OfflineClient_fetch would resolve nowhere rather
+// than reach liftosaur.com. They stay syntactically valid URLs because UrlUtils_build parses them.
+//
+// __HOST__ deliberately still points at the real site. It resolves the Terms/Privacy/Licenses links
+// and program pages, which open in a browser only on an explicit user tap -- that is a link, not
+// telemetry. It is also the fallback for unbundled images, which is now effectively unreachable
+// since every built-in exercise image ships in the APK.
 const useLocal = __DEV__;
 const nativeHost = useLocal ? `https://${localdomain}.liftosaur.com:${localport}` : "https://www.liftosaur.com";
 const nativeApiHost = useLocal
   ? `https://${localapidomain}.liftosaur.com:${localapiport}`
-  : "https://api3.liftosaur.com";
+  : "https://localhost.invalid";
 const nativeStreamingApiHost = useLocal
   ? `https://${localstreamingapidomain}.liftosaur.com:${localstreamingapiport}`
-  : "https://streaming-api.liftosaur.com";
+  : "https://localhost.invalid";
 
 const globalAny = globalThis as unknown as {
   __HOST__: string;

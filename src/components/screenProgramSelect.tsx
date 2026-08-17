@@ -1,4 +1,5 @@
 import { JSX, ReactNode } from "react";
+import { BundledImages_resolve } from "../utils/bundledImages";
 import { View, Pressable, Image } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text } from "./primitives/text";
@@ -15,7 +16,6 @@ import { IconLink } from "./icons/iconLink";
 import { emptyProgramId, Program_selectProgramAndGoHome } from "../models/program";
 import { IconEquipmentKettlebell } from "./icons/iconEquipmentKettlebell";
 import { Tailwind_semantic } from "../utils/tailwindConfig";
-import { ImagePreloader_uri } from "../utils/imagePreloader";
 import { useTrackClick } from "../utils/clickTracking";
 
 interface IScreenProgramSelectProps {
@@ -75,7 +75,7 @@ export function ScreenProgramSelect(props: IScreenProgramSelectProps): JSX.Eleme
       <View className="flex-1 px-gutter pt-8 pb-4">
         <View className="items-center p-4">
           <Image
-            source={{ uri: ImagePreloader_uri("/images/dinoprogramselect.png") }}
+            source={BundledImages_resolve("/images/dinoprogramselect.png")}
             style={{ width: 208, height: 208 }}
             resizeMode="cover"
           />

@@ -1,4 +1,5 @@
 import { JSX, useEffect } from "react";
+import { BundledImages_resolve } from "../utils/bundledImages";
 import { View, Pressable, Platform, Image, AppState } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text } from "./primitives/text";
@@ -41,7 +42,7 @@ import { lg } from "../utils/posthog";
 import { IconWatch } from "./icons/iconWatch";
 import { IconLink } from "./icons/iconLink";
 import { IconDinoSunglasses } from "./icons/iconDinoSunglasses";
-import { ImagePreloader_uri, ImagePreloader_preload } from "../utils/imagePreloader";
+import { ImagePreloader_preload } from "../utils/imagePreloader";
 import { ISubscriptionInfoType, SubscriptionInfoImages_allPaths } from "./subscriptionInfoImages";
 import { InternalLink } from "../internalLink";
 import { IIapActiveSubscription } from "../utils/iapAdapter";
@@ -338,7 +339,7 @@ function SubscriptionHero(): JSX.Element {
       </Pressable>
       <Image
         className="absolute bottom-4 left-4"
-        source={{ uri: ImagePreloader_uri("/images/subscriptionhero.png") }}
+        source={BundledImages_resolve("/images/subscriptionhero.png")}
         style={{ width: "80%", aspectRatio: 879 / 516 }}
         resizeMode="contain"
         accessibilityLabel="Liftosaur Premium features"

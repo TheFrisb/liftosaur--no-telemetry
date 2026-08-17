@@ -197,6 +197,8 @@ module.exports = defineConfig([
     },
   },
   globalIgnores([
+    // Machine-generated, gitignored, and not prettier-formatted by their generators.
+    "src/generated",
     "**/dist",
     "cypress",
     "**/dist-lambda",

@@ -1,11 +1,11 @@
 import { JSX, ReactNode, useRef, useState } from "react";
+import { BundledImages_resolve } from "../../utils/bundledImages";
 import { View, Pressable, Image, ScrollView, Platform } from "react-native";
 import { TextInput } from "../primitives/textInput";
 import { Text } from "../primitives/text";
 import { Button } from "../button";
 import { LinkButton } from "../linkButton";
 import { Tailwind_semantic } from "../../utils/tailwindConfig";
-import { ImagePreloader_uri } from "../../utils/imagePreloader";
 import { IconReddit } from "../icons/iconReddit";
 import { IconAi } from "../icons/iconAi";
 import { IconUser } from "../icons/iconUser";
@@ -82,7 +82,7 @@ function sourceIcon(source: IHearAboutUsSource, color: string): ReactNode {
 function Mascot({ size }: { size: number }): JSX.Element {
   return (
     <Image
-      source={{ uri: ImagePreloader_uri("/images/dino-scope.png") }}
+      source={BundledImages_resolve("/images/dino-scope.png")}
       style={{ width: size, height: size }}
       resizeMode="contain"
       accessibilityLabel="Liftosaur mascot with a telescope"

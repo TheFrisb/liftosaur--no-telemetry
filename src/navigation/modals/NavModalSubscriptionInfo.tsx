@@ -1,11 +1,11 @@
 import { JSX } from "react";
+import { BundledImages_resolve } from "../../utils/bundledImages";
 import { View, Image } from "react-native";
 import { useRoute, useNavigation } from "@react-navigation/native";
 import { ModalScreenContainer } from "../ModalScreenContainer";
 import { FormSheet } from "../FormSheet";
 import { Text } from "../../components/primitives/text";
 import type { IRootStackParamList } from "../types";
-import { ImagePreloader_uri } from "../../utils/imagePreloader";
 import { SubscriptionInfoImages_get } from "../../components/subscriptionInfoImages";
 
 interface ISectionProps {
@@ -25,7 +25,7 @@ function Section(props: ISectionProps): JSX.Element {
       </View>
       <View className="items-center">
         <Image
-          source={{ uri: ImagePreloader_uri(props.imageUri) }}
+          source={BundledImages_resolve(props.imageUri)}
           style={{ width: "100%", aspectRatio: props.aspect }}
           resizeMode="contain"
           accessibilityLabel={props.imageAlt}

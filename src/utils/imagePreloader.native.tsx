@@ -1,44 +1,19 @@
-import { Image } from "react-native";
 import { HostConfig_resolveUrl } from "./hostConfig";
 
-const cache: Map<string, string> = new Map();
-
-async function fetchAsDataUri(url: string): Promise<string> {
-  const resp = await fetch(url);
-  if (!resp.ok) {
-    throw new Error(`HTTP ${resp.status}`);
-  }
-  const blob = await resp.blob();
-  return new Promise<string>((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(reader.result as string);
-    reader.onerror = () => reject(reader.error);
-    reader.readAsDataURL(blob);
-  });
-}
-
-export async function ImagePreloader_preload(path: string): Promise<boolean> {
-  if (cache.has(path)) {
-    return true;
-  }
-  const resolved = HostConfig_resolveUrl(path);
-  Image.prefetch(resolved).catch(() => false);
-  try {
-    const dataUri = await fetchAsDataUri(resolved);
-    cache.set(path, dataUri);
-    return true;
-  } catch {
-    return false;
-  }
+// Every illustration this module used to warm is now compiled into the APK, so there is nothing to
+// preload. The old version issued a raw fetch() plus Image.prefetch() against the remote host and
+// cached the result as a data URI in memory -- so a cold first launch hit the network from
+// ScreenFirst before the user had touched anything, and the cache was empty again on every restart.
+// Render sites now use BundledImages_resolve, which returns the bundled asset directly.
+export async function ImagePreloader_preload(_path: string): Promise<boolean> {
+  return true;
 }
 
 export function ImagePreloader_uri(path: string): string {
-  return cache.get(path) ?? HostConfig_resolveUrl(path);
+  return HostConfig_resolveUrl(path);
 }
 
-export function ImagePreloader_clear(): void {
-  cache.clear();
-}
+export function ImagePreloader_clear(): void {}
 
 export const ImagePreloader_dynocoach: string = "/images/dinocoach.svg";
 

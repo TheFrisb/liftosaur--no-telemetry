@@ -6,25 +6,21 @@ import android.util.Log
 import com.liftosaur.www.twa.BuildConfig
 import com.liftosaur.www.twa.R
 import org.json.JSONObject
-import java.io.ByteArrayInputStream
 import java.io.File
 import java.io.FileOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
 import java.security.MessageDigest
-import java.security.Signature
-import java.security.cert.CertificateFactory
-import java.security.cert.X509Certificate
 import java.util.UUID
 
 object LftUpdater {
     private const val TAG = "LftUpdater"
-    private const val FALLBACK_MANIFEST_URL = "https://www.liftosaur.com/api/updates/manifest"
     private const val CHANNEL = "production"
 
-    private fun manifestUrl(context: Context): String =
-        runCatching { context.getString(R.string.lft_updates_manifest_url) }
-            .getOrDefault(FALLBACK_MANIFEST_URL)
+    // OTA is disabled at build time (BuildConfig.DISABLE_OTA), so there is no update endpoint and no
+    // signing certificate in this build. Everything below this point is unreachable; the functions
+    // remain only so the file still compiles.
+    private fun manifestUrl(context: Context): String = ""
 
     fun checkAndDownload(context: Context): Map<String, Any?> {
         if (BuildConfig.DISABLE_OTA) {
@@ -207,22 +203,10 @@ object LftUpdater {
         throw IllegalStateException("missing sig in expo-signature")
     }
 
+    // Fail closed: no signing certificate ships in this build, so nothing can be verified and
+    // therefore nothing may be accepted.
     private fun verifyRsaSha256(context: Context, body: ByteArray, signatureBase64: String) {
-        val signature = Base64.decode(signatureBase64, Base64.DEFAULT)
-        val pem = context.getString(R.string.lft_updates_signing_certificate)
-        val stripped = pem
-            .replace("-----BEGIN CERTIFICATE-----", "")
-            .replace("-----END CERTIFICATE-----", "")
-            .replace("\\s".toRegex(), "")
-        val certBytes = Base64.decode(stripped, Base64.DEFAULT)
-        val cert = CertificateFactory.getInstance("X.509")
-            .generateCertificate(ByteArrayInputStream(certBytes)) as X509Certificate
-        val verifier = Signature.getInstance("SHA256withRSA")
-        verifier.initVerify(cert.publicKey)
-        verifier.update(body)
-        if (!verifier.verify(signature)) {
-            throw IllegalStateException("signature verify failed")
-        }
+        throw IllegalStateException("OTA is disabled in this build")
     }
 
     private fun downloadAndVerify(urlString: String, expectedHashBase64Url: String): ByteArray {

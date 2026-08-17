@@ -1,16 +1,12 @@
 package com.liftosaur.www.twa
 
 import android.app.Application
-import android.content.ComponentCallbacks2
 import android.util.Log
 import com.facebook.react.PackageList
 import com.facebook.react.ReactApplication
 import com.facebook.react.ReactHost
 import com.facebook.react.ReactNativeApplicationEntryPoint.loadReactNative
 import com.facebook.react.defaults.DefaultReactHost.getDefaultReactHost
-import com.liftosaur.www.twa.eventreporter.EventReporterDispatcher
-import com.liftosaur.www.twa.eventreporter.EventReporterTombstone
-import com.liftosaur.www.twa.eventreporter.LastTerminationHolder
 import com.liftosaur.www.twa.eventreporter.LiftosaurEventReporterPackage
 import com.liftosaur.www.twa.fasttext.FastTextPackage
 import com.liftosaur.www.twa.liftoeditor.LiftoEditorPackage
@@ -58,22 +54,6 @@ class MainApplication : Application(), ReactApplication {
       Log.i("LftUpdater", "launch starting, activeId=${LftUpdaterPath.activeUpdateId(this) ?: "<none>"}")
     }
     prefs.edit().putBoolean("launchInProgress", true).apply()
-    LastTerminationHolder.set(EventReporterTombstone.consumeAndArm(this))
     loadReactNative(this)
-  }
-
-  override fun onTrimMemory(level: Int) {
-    super.onTrimMemory(level)
-    val label = when (level) {
-      ComponentCallbacks2.TRIM_MEMORY_RUNNING_MODERATE -> "running_moderate"
-      ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW -> "running_low"
-      ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL -> "running_critical"
-      ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN -> "ui_hidden"
-      ComponentCallbacks2.TRIM_MEMORY_BACKGROUND -> "background"
-      ComponentCallbacks2.TRIM_MEMORY_MODERATE -> "moderate"
-      ComponentCallbacks2.TRIM_MEMORY_COMPLETE -> "complete"
-      else -> "level_$level"
-    }
-    EventReporterDispatcher.emit("android-trim-memory", mapOf("level" to label))
   }
 }

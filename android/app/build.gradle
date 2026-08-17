@@ -87,7 +87,8 @@ repositories {
     maven { url 'https://artifact.bytedance.com/repository/AwemeOpenSDK' }
 }
 
-def disableOta = (System.getenv("DISABLE_OTA") ?: "").toBoolean()
+// Hardcoded on: this build never fetches an OTA manifest or swaps the executing JS bundle.
+def disableOta = true
 
 // AndroidInfoHelpers reads the dev server port from R.integer.react_native_dev_server_port, which
 // defaults to 8081 inside the react-android library. Worktrees run their own Metro, so override it

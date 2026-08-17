@@ -158,16 +158,4 @@ aws cloudfront create-invalidation \
   --distribution-id "$DISTRIBUTION_ID" \
   --paths "/api/updates/manifest*"
 
-if [ -n "${ROLLBAR_POST_SERVER_ITEM:-}" ]; then
-  UPDATE_ID="$UPDATE_ID" \
-  OUTPUT_DIR="$OUTPUT_DIR" \
-  FULL_COMMIT_HASH="$FULL_COMMIT_HASH" \
-  HOST="$HOST" \
-  IOS_RUNTIME_VERSION="$IOS_RUNTIME_VERSION" \
-  ANDROID_RUNTIME_VERSION="$ANDROID_RUNTIME_VERSION" \
-  ./scripts/uploadRnSourcemaps.sh
-else
-  echo "ROLLBAR_POST_SERVER_ITEM unset — skipping RN sourcemap upload"
-fi
-
 echo "Done."

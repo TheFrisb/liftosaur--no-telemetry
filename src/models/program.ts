@@ -1357,10 +1357,21 @@ export async function Program_toUrl(
   if (encodedProgramHashToShortUrl[hash]) {
     return encodedProgramHashToShortUrl[hash];
   } else {
-    const service = new Service(client);
-    const shortUrl = await service.postShortUrl(encodedProgramUrl, "p", settings.affiliateEnabled ? userId : undefined);
-    encodedProgramHashToShortUrl[hash] = shortUrl;
-    return shortUrl;
+    try {
+      const service = new Service(client);
+      const shortUrl = await service.postShortUrl(
+        encodedProgramUrl,
+        "p",
+        settings.affiliateEnabled ? userId : undefined
+      );
+      encodedProgramHashToShortUrl[hash] = shortUrl;
+      return shortUrl;
+    } catch (e) {
+      // No server to shorten against. The self-contained link is strictly more useful here than a
+      // short url that could never resolve, and without this the caller's promise rejects and the
+      // exported program image silently loses its QR code.
+      return encodedProgramUrl;
+    }
   }
 }
 

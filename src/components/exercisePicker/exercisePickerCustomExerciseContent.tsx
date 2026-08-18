@@ -1,5 +1,5 @@
 import { JSX, useContext, useState } from "react";
-import { LocalImageUri_resolve } from "../../utils/localImageUri";
+import { CustomExerciseImage_source } from "../../utils/customExerciseImage";
 import { View, Pressable, Image, Platform } from "react-native";
 import { TextInput } from "../primitives/textInput";
 import { Dialog_alert, Dialog_confirm } from "../../utils/dialog";
@@ -168,11 +168,9 @@ export function ExercisePickerCustomExerciseContent(props: IExercisePickerCustom
             <View className="items-center">
               <Pressable onPress={openImageSourceAction}>
                 <Image
-                  source={{
-                    uri: LocalImageUri_resolve(
-                      (editCustomExercise.largeImageUrl ?? editCustomExercise.smallImageUrl) as string
-                    ),
-                  }}
+                  source={CustomExerciseImage_source(
+                    (editCustomExercise.largeImageUrl ?? editCustomExercise.smallImageUrl) as string
+                  )}
                   resizeMode="contain"
                   style={{ height: 192, width: 192 }}
                 />
@@ -365,12 +363,8 @@ export function ExercisePickerCustomExerciseContent(props: IExercisePickerCustom
             {Platform.OS !== "web" ? (
               <BottomSheetItem
                 name="upload-image"
-                title="Upload Image"
+                title="Take or Choose Photo"
                 onClick={() => {
-                  if (!props.isLoggedIn) {
-                    Dialog_alert("You need to be logged in to upload custom exercise images");
-                    return;
-                  }
                   setShowImageBottomSheet(false);
                   setShowPicturePickerBottomSheet(true);
                 }}

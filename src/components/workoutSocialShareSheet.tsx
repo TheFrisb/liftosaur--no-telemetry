@@ -152,11 +152,13 @@ export function WorkoutSocialShareSheet(props: IWorkoutShareSheetProps): JSX.Ele
               record={props.record}
               settings={props.settings}
               backgroundImage={
-                selectedFrameIndex === 1
-                  ? backgroundImage
-                  : props.type === "igfeed"
-                    ? "/images/workoutsharesquarebg.jpg"
-                    : "/images/workoutsharebg.jpg"
+                // This is the view captureRef photographs, so for igfeed/tiktok it is the ONLY
+                // carrier of the background -- it has to resolve to a real source, not a bare path.
+                selectedFrameIndex === 1 && backgroundImage
+                  ? { uri: backgroundImage }
+                  : BundledImages_resolve(
+                      props.type === "igfeed" ? "/images/workoutsharesquarebg.jpg" : "/images/workoutsharebg.jpg"
+                    )
               }
             />
           ) : null}

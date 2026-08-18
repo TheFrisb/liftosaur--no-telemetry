@@ -1,30 +1,23 @@
-import { JSX, useContext, useState } from "react";
+import { JSX, useState } from "react";
 import { View } from "react-native";
 import { Text } from "../../components/primitives/text";
 import { useNavigation } from "@react-navigation/native";
-import { useAppState } from "../StateContext";
 import { BottomSheetItem } from "../../components/bottomSheetItem";
 import { IconCamera } from "../../components/icons/iconCamera";
 import { IconPicture } from "../../components/icons/iconPicture";
 import { IconSpinner } from "../../components/icons/iconSpinner";
 import { useModalDispatch, useModalData, Modal_setResult, Modal_clear, useModal } from "../ModalStateContext";
-import { AppContext } from "../../components/appContext";
-import { Service } from "../../api/service";
-import { ImageUploader } from "../../utils/imageUploader";
+import { LocalImageStore_persist } from "../../utils/localImageStore";
 import { ImagePicker_pick } from "../../utils/imagePicker";
 import { SheetScreenContainer } from "../SheetScreenContainer";
 import { FormSheet } from "../FormSheet";
 import { Dialog_alert } from "../../utils/dialog";
 
 export function NavModalExerciseImageSource(): JSX.Element {
-  const { state } = useAppState();
   const navigation = useNavigation();
   const modalDispatch = useModalDispatch();
   const data = useModalData("exerciseImageSourceModal");
   const exerciseId = data?.exerciseId ?? "";
-  const appContext = useContext(AppContext);
-  const service = appContext.service ?? new Service(fetch);
-  const isLoggedIn = !!state.user?.id;
   const [isUploading, setIsUploading] = useState(false);
 
   const openImageLibrary = useModal("exerciseImageLibraryModal", (result) => {
@@ -33,22 +26,19 @@ export function NavModalExerciseImageSource(): JSX.Element {
     navigation.goBack();
   });
 
+  // No account and no server, so the photo is kept on the device instead of uploaded. It is copied
+  // out of the picker's cache directory so it survives eviction.
   const upload = async (source: "camera" | "photo-library"): Promise<void> => {
-    if (!isLoggedIn) {
-      Dialog_alert("You need to be logged in to upload custom exercise images");
-      return;
-    }
     setIsUploading(true);
     try {
       const uri = await ImagePicker_pick(source);
       if (uri) {
-        const imageUploader = new ImageUploader(service);
-        const url = await imageUploader.uploadBase64Image(uri, exerciseId);
-        Modal_setResult(modalDispatch, "exerciseImageSourceModal", { smallImageUrl: url });
+        const stored = await LocalImageStore_persist(uri, exerciseId);
+        Modal_setResult(modalDispatch, "exerciseImageSourceModal", { smallImageUrl: stored });
       }
     } catch (e) {
-      console.error("Error uploading image", e);
-      Dialog_alert("Failed to upload image. Please try again.");
+      console.error("Error saving image", e);
+      Dialog_alert("Failed to save the image. Please try again.");
     } finally {
       setIsUploading(false);
       Modal_clear(modalDispatch, "exerciseImageSourceModal");

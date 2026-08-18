@@ -75,9 +75,12 @@ export const ExerciseImage = memo(function ExerciseImage(props: IProps): JSX.Ele
     setAspectRatio(4 / 3);
   }
 
+  // A custom image whose URL the local-only resolver refused has nothing to render, so treat it as
+  // absent and let the placeholder branch fire instead of leaving a blank box.
   const doesExist =
-    ExerciseImageUtils_exists(exerciseType, size) ||
-    ExerciseImageUtils_existsCustom(exerciseType, size, !!props.suppressCustom, props.settings);
+    (ExerciseImageUtils_exists(exerciseType, size) ||
+      ExerciseImageUtils_existsCustom(exerciseType, size, !!props.suppressCustom, props.settings)) &&
+    (bundledSource != null || remoteSrc != null);
 
   const onCachedError = (): void => {
     if (!usingRemote && remoteSrc) {

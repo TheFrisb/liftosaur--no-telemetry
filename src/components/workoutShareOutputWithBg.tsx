@@ -1,5 +1,5 @@
 import { JSX, useState } from "react";
-import { View, Image } from "react-native";
+import { View, Image, ImageSourcePropType } from "react-native";
 import { IHistoryRecord, ISettings } from "../types";
 import { WorkoutShareOutput } from "./workoutShareOutput";
 
@@ -8,7 +8,7 @@ interface IWorkoutShareOutputWithBgProps {
   history: IHistoryRecord[];
   type: "igstory" | "igfeed" | "tiktok";
   settings: ISettings;
-  backgroundImage?: string;
+  backgroundImage?: ImageSourcePropType;
 }
 
 export function WorkoutShareOutputWithBg(props: IWorkoutShareOutputWithBgProps): JSX.Element {
@@ -20,7 +20,7 @@ export function WorkoutShareOutputWithBg(props: IWorkoutShareOutputWithBgProps):
     <View className="relative bg-text-primary" style={{ width, height }}>
       {props.backgroundImage ? (
         <Image
-          source={{ uri: props.backgroundImage }}
+          source={props.backgroundImage}
           className="absolute top-0 left-0"
           style={{ width, height }}
           resizeMode="contain"

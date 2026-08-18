@@ -32,7 +32,8 @@ class MainApplication : Application(), ReactApplication {
           add(LiftosaurImageResizerPackage())
         },
       jsMainModulePath = "index",
-      jsBundleFilePath = if (BuildConfig.DISABLE_OTA) null else LftUpdaterPath.effectiveBundleFilePath(this),
+      // OTA is disabled at build time, so the bundle always comes from assets.
+      jsBundleFilePath = null,
     )
   }
 

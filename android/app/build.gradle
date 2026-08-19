@@ -82,7 +82,6 @@ repositories {
 }
 
 // Hardcoded on: this build never fetches an OTA manifest or swaps the executing JS bundle.
-def disableOta = true
 
 // AndroidInfoHelpers reads the dev server port from R.integer.react_native_dev_server_port, which
 // defaults to 8081 inside the react-android library. Worktrees run their own Metro, so override it
@@ -121,7 +120,6 @@ android {
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 145
         versionName "145.0"
-        buildConfigField "boolean", "DISABLE_OTA", "${disableOta}"
     }
     buildFeatures {
         buildConfig true

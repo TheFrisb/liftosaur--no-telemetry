@@ -2,7 +2,6 @@ import "../global.css";
 import React, { useMemo, useRef, useState, useEffect } from "react";
 import { ActivityIndicator, AppState, InteractionManager, Platform, View } from "react-native";
 import { RollbarUtils_installInertGlobal } from "./utils/rollbar";
-import { Ota_init } from "./utils/ota";
 import { RN_COMMIT_HASH, RN_FULL_COMMIT_HASH } from "./rnBuildInfo";
 import {
   localdomain,
@@ -550,7 +549,6 @@ export function App(): React.JSX.Element {
       console.warn("Initial load failed", e);
       setInitialState(buildState({}));
     });
-    Ota_init();
   }, []);
 
   if (!initialState) {

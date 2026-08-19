@@ -12,6 +12,8 @@ import {
 import { Exercise_get, Exercise_nameWithEquipment } from "../models/exercise";
 import { HostConfig_resolveUrl } from "../utils/hostConfig";
 import { ImageCache_initialUri, ImageCache_markMissing, ImageCache_download } from "../utils/imageCache";
+import { BundledImages_exerciseSource } from "../utils/bundledImages";
+import { LocalImageUri_resolve } from "../utils/localImageUri";
 import { useRemScale } from "../utils/useRem";
 
 interface IProps {
@@ -51,7 +53,10 @@ export const ExerciseImage = memo(function ExerciseImage(props: IProps): JSX.Ele
   };
 
   const rawSrc = ExerciseImageUtils_url(exerciseType, size, props.settings);
-  const remoteSrc = rawSrc ? HostConfig_resolveUrl(rawSrc) : undefined;
+  // A bundled asset needs no network and no disk cache, so it bypasses the remote/cache machinery
+  // entirely rather than being fetched and hashed into a file:// path that does not exist.
+  const bundledSource = rawSrc ? BundledImages_exerciseSource(rawSrc) : undefined;
+  const remoteSrc = rawSrc && bundledSource == null ? LocalImageUri_resolve(HostConfig_resolveUrl(rawSrc)) : undefined;
   const initialUri = remoteSrc ? ImageCache_initialUri(remoteSrc) : undefined;
 
   const [prevRemote, setPrevRemote] = useState<string | undefined>(remoteSrc);
@@ -70,9 +75,12 @@ export const ExerciseImage = memo(function ExerciseImage(props: IProps): JSX.Ele
     setAspectRatio(4 / 3);
   }
 
+  // A custom image whose URL the local-only resolver refused has nothing to render, so treat it as
+  // absent and let the placeholder branch fire instead of leaving a blank box.
   const doesExist =
-    ExerciseImageUtils_exists(exerciseType, size) ||
-    ExerciseImageUtils_existsCustom(exerciseType, size, !!props.suppressCustom, props.settings);
+    (ExerciseImageUtils_exists(exerciseType, size) ||
+      ExerciseImageUtils_existsCustom(exerciseType, size, !!props.suppressCustom, props.settings)) &&
+    (bundledSource != null || remoteSrc != null);
 
   const onCachedError = (): void => {
     if (!usingRemote && remoteSrc) {
@@ -101,7 +109,7 @@ export const ExerciseImage = memo(function ExerciseImage(props: IProps): JSX.Ele
             data-testid="exercise-image-small"
             testID="exercise-image-small"
             className={props.className}
-            source={{ uri: src }}
+            source={bundledSource ?? { uri: src }}
             style={imgStyle}
             onLoad={onCachedLoad}
             onError={onCachedError}
@@ -135,7 +143,7 @@ export const ExerciseImage = memo(function ExerciseImage(props: IProps): JSX.Ele
           data-testid="exercise-image-large"
           testID="exercise-image-large"
           className={props.className}
-          source={{ uri: src }}
+          source={bundledSource ?? { uri: src }}
           resizeMode="contain"
           style={{ width: "100%", aspectRatio }}
           onLoad={(e) => {
@@ -166,7 +174,7 @@ function ExerciseImageAuxiliary(props: {
   if (props.isError) {
     return (
       <ExerciseNoImage size={props.size}>
-        <Text className="text-xs leading-normal text-center text-red-700">Error fetching the exercise image</Text>
+        <Text>No exercise image</Text>
       </ExerciseNoImage>
     );
   } else if (props.isLoading) {

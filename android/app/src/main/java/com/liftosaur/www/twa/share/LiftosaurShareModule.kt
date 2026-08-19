@@ -6,12 +6,6 @@ import android.util.Base64
 import androidx.core.content.FileProvider
 import com.facebook.react.bridge.Promise
 import com.facebook.react.bridge.ReactApplicationContext
-import com.liftosaur.www.twa.BuildConfig
-import com.tiktok.open.sdk.share.Format
-import com.tiktok.open.sdk.share.MediaType
-import com.tiktok.open.sdk.share.ShareApi
-import com.tiktok.open.sdk.share.ShareRequest
-import com.tiktok.open.sdk.share.model.MediaContent
 import java.io.BufferedReader
 import java.io.File
 import java.io.FileOutputStream
@@ -21,11 +15,6 @@ import com.liftosaur.www.twa.specs.NativeLiftosaurShareSpec
 
 class LiftosaurShareModule(reactContext: ReactApplicationContext) :
     NativeLiftosaurShareSpec(reactContext) {
-
-    private val igAppId = "3448767138535273"
-    private val tiktokClientKey = if (BuildConfig.DEBUG) "sbaw0evkeryu51f2d4" else "awotgboh9ncnqq9w"
-    private val instagramPackage = "com.instagram.android"
-    private val tiktokPackages = listOf("com.zhiliaoapp.musically", "com.ss.android.ugc.trill")
 
     private fun pathToFile(path: String): File? {
         val trimmed = if (path.startsWith("file://")) path.substring("file://".length) else path
@@ -52,75 +41,32 @@ class LiftosaurShareModule(reactContext: ReactApplicationContext) :
         return FileProvider.getUriForFile(reactApplicationContext, authority, dest)
     }
 
-    private fun copyAssetToShareCache(assetName: String): Uri? {
-        val cacheDir = File(reactApplicationContext.cacheDir, "shareimages").apply { mkdirs() }
-        val dest = File(cacheDir, assetName)
-        if (!dest.exists()) {
-            reactApplicationContext.assets.open(assetName).use { input ->
-                FileOutputStream(dest).use { output -> input.copyTo(output) }
-            }
-        }
-        val authority = "${reactApplicationContext.packageName}.shareprovider"
-        return FileProvider.getUriForFile(reactApplicationContext, authority, dest)
-    }
-
-    override fun shareToIGStory(workoutImagePath: String, backgroundImagePath: String?, promise: Promise) {
+    // The app's only share primitive: hand one file to whatever the user picks. Intent.createChooser
+    // is served by the system chooser, which is exempt from package-visibility filtering, so this needs
+    // no <queries> entries and names no third-party app.
+    override fun shareFile(path: String, fileName: String, mimeType: String, title: String, promise: Promise) {
         try {
             val activity = currentActivity ?: run {
                 promise.reject("no_activity", "No current activity")
                 return
             }
-            val workoutUri = copyToShareCache(workoutImagePath, "workoutimage.png") ?: run {
-                promise.reject("invalid_image", "Failed to read workout image")
+            // Nothing ever reads these back, and an export is a full copy of the storage document, so
+            // clear the previous one rather than accumulating them in cache forever.
+            File(reactApplicationContext.cacheDir, "shareimages").listFiles()?.forEach { it.delete() }
+            val uri = copyToShareCache(path, fileName) ?: run {
+                promise.reject("invalid_file", "Failed to read $fileName")
                 return
             }
-            val backgroundUri: Uri? = if (!backgroundImagePath.isNullOrEmpty()) {
-                copyToShareCache(backgroundImagePath, "backgroundimage.jpg")
-            } else {
-                runCatching { copyAssetToShareCache("workoutsharebg.jpg") }.getOrNull()
-            }
-
-            val intent = Intent("com.instagram.share.ADD_TO_STORY").apply {
-                putExtra("source_application", igAppId)
-                if (backgroundUri != null) {
-                    setDataAndType(backgroundUri, "image/jpeg")
-                }
-                putExtra("interactive_asset_uri", workoutUri)
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            }
-            activity.grantUriPermission(instagramPackage, workoutUri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            backgroundUri?.let {
-                activity.grantUriPermission(instagramPackage, it, Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            }
-            if (activity.packageManager.resolveActivity(intent, 0) == null) {
-                promise.reject("instagram_not_installed", "Instagram is not installed")
-                return
-            }
-            activity.startActivityForResult(intent, 0)
-            promise.resolve(null)
-        } catch (e: Exception) {
-            promise.reject("share_failed", e.message ?: "Unknown error", e)
-        }
-    }
-
-    override fun shareToIGFeed(workoutImagePath: String, promise: Promise) {
-        try {
-            val activity = currentActivity ?: run {
-                promise.reject("no_activity", "No current activity")
-                return
-            }
-            val uri = copyToShareCache(workoutImagePath, "workoutimage.png") ?: run {
-                promise.reject("invalid_image", "Failed to read workout image")
-                return
-            }
-            val share = Intent(Intent.ACTION_SEND).apply {
-                setType("image/png")
+            val intent = Intent(Intent.ACTION_SEND).apply {
+                type = mimeType
                 putExtra(Intent.EXTRA_STREAM, uri)
-                setPackage(instagramPackage)
+                putExtra(Intent.EXTRA_SUBJECT, title)
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
-            activity.grantUriPermission(instagramPackage, uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            activity.startActivity(share)
+            val chooser = Intent.createChooser(intent, title).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            activity.startActivity(chooser)
             promise.resolve(null)
         } catch (e: Exception) {
             promise.reject("share_failed", e.message ?: "Unknown error", e)
@@ -162,34 +108,4 @@ class LiftosaurShareModule(reactContext: ReactApplicationContext) :
         }
     }
 
-    override fun shareToTiktok(workoutImagePath: String, promise: Promise) {
-        try {
-            val activity = currentActivity ?: run {
-                promise.reject("no_activity", "No current activity")
-                return
-            }
-            val uri = copyToShareCache(workoutImagePath, "workoutimage.png") ?: run {
-                promise.reject("invalid_image", "Failed to read workout image")
-                return
-            }
-            tiktokPackages.forEach { pkg ->
-                activity.grantUriPermission(pkg, uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            }
-            val mediaContent = MediaContent(
-                mediaType = MediaType.IMAGE,
-                mediaPaths = arrayListOf(uri.toString()),
-            )
-            val request = ShareRequest(
-                clientKey = tiktokClientKey,
-                mediaContent = mediaContent,
-                shareFormat = Format.DEFAULT,
-                packageName = reactApplicationContext.packageName,
-                resultActivityFullPath = "com.liftosaur.www.twa.MainActivity"
-            )
-            ShareApi(activity = activity).share(request)
-            promise.resolve(null)
-        } catch (e: Exception) {
-            promise.reject("share_failed", e.message ?: "Unknown error", e)
-        }
-    }
 }

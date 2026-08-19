@@ -1,4 +1,5 @@
 import type { JSX } from "react";
+import { BundledImages_resolve } from "../utils/bundledImages";
 import { View, Image } from "react-native";
 import { Text } from "./primitives/text";
 import { IHistoryRecord, ISettings } from "../types";
@@ -15,7 +16,6 @@ import { TimeUtils_formatHHMM } from "../utils/time";
 import { ObjectUtils_keys } from "../utils/object";
 import { StringUtils_pluralize } from "../utils/string";
 import { HistoryRecordSetsView } from "./historyRecordSets";
-import { HostConfig_resolveUrl } from "../utils/hostConfig";
 
 interface IWorkoutShareOutputProps {
   record?: IHistoryRecord;
@@ -40,7 +40,7 @@ export function WorkoutShareOutput(props: IWorkoutShareOutputProps): JSX.Element
     <View>
       <View className="flex-row items-end">
         <View className="flex-row items-start gap-2 mx-2">
-          <Image source={{ uri: HostConfig_resolveUrl("/images/icon512.png") }} className="w-6 h-6 rounded-md" />
+          <Image source={BundledImages_resolve("/images/icon512.png")} className="w-6 h-6 rounded-md" />
           <Text className="text-lg font-bold text-white">Liftosaur</Text>
         </View>
         {numberOfRecordPrs > 0 && (

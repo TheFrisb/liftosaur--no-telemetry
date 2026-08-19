@@ -11,9 +11,9 @@ export function HelpSettings(): JSX.Element {
         settings are only visible if you're logged in.
       </Text>
       <Text className="pb-2 text-sm">
-        Under <Text className="text-sm font-bold">Account</Text> section, you can go to the account screen, and log in
-        there. For now, we only support <Text className="text-sm font-bold">login via Google</Text>. After you log in,
-        your data will be synced to the cloud, so even if you lose your phone, your progress won't be lost.
+        Under <Text className="text-sm font-bold">Account</Text> section, you can manage local accounts and switch
+        between them. There is no cloud sync in this build, so use <Text className="text-sm font-bold">Export</Text> to
+        back your data up to a JSON file.
       </Text>
       <Text className="pb-2 text-sm">
         Make sure to set your <Text className="text-sm font-bold">Available Equipment</Text>. The plates you specify

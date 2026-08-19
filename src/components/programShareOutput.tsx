@@ -1,6 +1,7 @@
 import { JSX, ReactNode, Ref, forwardRef, useState } from "react";
+import { BundledImages_svgXml } from "../utils/bundledImages";
 import { View, LayoutChangeEvent } from "react-native";
-import { SvgUri } from "./primitives/svg";
+import { SvgXml } from "./primitives/svg";
 import { ISettings, IPlannerProgram, IPlannerProgramWeek, IPlannerProgramDay } from "../types";
 import { PlannerProgram_evaluate } from "../pages/planner/models/plannerProgram";
 import { StringUtils_pluralize } from "../utils/string";
@@ -15,16 +16,13 @@ import { IPlannerProgramExercise, IPlannerProgramExerciseSet } from "../pages/pl
 import { Markdown } from "./markdown";
 import { Weight_print } from "../models/weight";
 import { CollectionUtils_compact, CollectionUtils_inGroupsOf } from "../utils/collection";
-import { ProgramQrCode } from "./programQrCode";
 import { Equipment_currentEquipment } from "../models/equipment";
 import { Text } from "./primitives/text";
-import { HostConfig_resolveUrl } from "../utils/hostConfig";
 
 export interface IProgramShareOutputOptions {
   showInfo: boolean;
   showWeekDescription: boolean;
   showDayDescription: boolean;
-  showQRCode: boolean;
   columns: number;
   daysToShow: number[];
 }
@@ -33,7 +31,6 @@ interface IProgramShareOutputProps {
   settings: ISettings;
   program: IPlannerProgram;
   options: IProgramShareOutputOptions;
-  url?: string;
 }
 
 function Card(props: { children: ReactNode }): JSX.Element {
@@ -95,7 +92,6 @@ export const ProgramShareOutput = forwardRef((props: IProgramShareOutputProps, r
             </View>
           )}
         </View>
-        {props.url && options.showQRCode && <ProgramQrCode url={props.url} size={80} />}
       </View>
       <View className="p-2 bg-background-subtle" style={{ alignSelf: "flex-start" }} onLayout={onContentLayout}>
         {props.program.weeks.map((week, weekIndex) => {
@@ -150,7 +146,12 @@ export const ProgramShareOutput = forwardRef((props: IProgramShareOutputProps, r
           );
         })}
         <View className="flex-row items-center justify-end mt-1">
-          <SvgUri uri={HostConfig_resolveUrl("/images/logo.svg")} width={24} height={24} style={{ marginRight: 4 }} />
+          <SvgXml
+            xml={BundledImages_svgXml("/images/logo.svg") ?? ""}
+            width={24}
+            height={24}
+            style={{ marginRight: 4 }}
+          />
           <Text className="text-sm font-bold">Liftosaur</Text>
         </View>
       </View>

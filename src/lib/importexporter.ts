@@ -1,16 +1,11 @@
 import { ISettings, IStorage } from "../types";
-import { Dialog_alert } from "../utils/dialog";
 import { DateUtils_formatYYYYMMDD } from "../utils/date";
 import { Exporter_toFile } from "../utils/exporter";
 import { IExportedProgram } from "../models/program";
-import { Storage_getDefault, Storage_get, Storage_setAffiliate } from "../models/storage";
+import { Storage_getDefault, Storage_get } from "../models/storage";
 import { IEither } from "../utils/types";
 import { getLatestMigrationVersion } from "../migrations/migrations";
-import { IDispatch } from "../ducks/types";
-import { Thunk_importProgram } from "../ducks/thunks";
 import { ObjectUtils_clone, ObjectUtils_pick } from "../utils/object";
-import { ImportFromLink_importFromLink } from "../utils/importFromLink";
-import { UrlUtils_build } from "../utils/url";
 import { IExportedPlannerProgram } from "../pages/planner/models/types";
 import { PlannerProgram_convertExportedPlannerToProgram } from "../pages/planner/models/plannerProgram";
 import { Settings_build } from "../models/settings";
@@ -63,25 +58,5 @@ export async function ImportExporter_getExportedProgram(
     };
   } else {
     return result;
-  }
-}
-
-export async function ImportExporter_handleUniversalLink(
-  dispatch: IDispatch,
-  link: string,
-  client: Window["fetch"]
-): Promise<void> {
-  const url = UrlUtils_build(link);
-  if ((url.pathname === "/program" && url.searchParams.has("data")) || url.pathname.startsWith("/p/")) {
-    const data = await ImportFromLink_importFromLink(link, client);
-    if (data.success) {
-      const source = data.data.source;
-      if (source) {
-        Storage_setAffiliate(dispatch, source, "program");
-      }
-      dispatch(Thunk_importProgram(data.data));
-    } else {
-      Dialog_alert(data.error.join("\n"));
-    }
   }
 }

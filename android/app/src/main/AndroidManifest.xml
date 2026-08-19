@@ -1,7 +1,14 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Deliberately removed. Nothing this build does needs it: the JS bundle loads from assets://,
+         the Liftoscript editor WebView renders inline HTML with a file:///android_asset/ baseUrl, the
+         Health Connect rationale is a local asset, Health Connect itself is binder IPC, sharing is
+         ACTION_SEND handed to another app, and the program catalog plus every exercise image and
+         illustration ship inside the APK. Removing it makes zero-egress an invariant the OS enforces
+         rather than a property of the code. Outbound links still work — Linking.openURL hands the URL
+         to the browser, which has its own INTERNET permission. -->
+    <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
     <uses-permission android:name="android.permission.CAMERA" />
     <!-- react-native-fs injects these, but all file access is app-scoped (cache/documents) -->
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" tools:node="remove" />
@@ -14,8 +21,6 @@
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
-    <uses-permission android:name="com.android.vending.BILLING" />
-    <uses-permission android:name="com.google.android.gms.permission.AD_ID" />
     <uses-permission android:name="android.permission.health.READ_WEIGHT" />
     <uses-permission android:name="android.permission.health.WRITE_WEIGHT" />
     <uses-permission android:name="android.permission.health.READ_BODY_FAT" />
@@ -31,9 +36,6 @@
             <category android:name="android.intent.category.BROWSABLE" />
             <data android:scheme="https" />
         </intent>
-        <package android:name="com.instagram.android" />
-        <package android:name="com.zhiliaoapp.musically" />
-        <package android:name="com.ss.android.ugc.trill" />
         <package android:name="com.google.android.apps.healthdata" />
     </queries>
 
@@ -47,7 +49,23 @@
       android:usesCleartextTraffic="${usesCleartextTraffic}"
       android:supportsRtl="true"
       tools:replace="android:allowBackup">
-      <meta-data android:name="com.appsflyer.FacebookApplicationId" android:value="3448767138535273" />
+      <!-- The Liftoscript editor renders in a WebView, and the WebView provider (GMS on a stock
+           device) uploads UMA usage metrics from its OWN process using its own INTERNET permission.
+           Dropping ours does not stop it; this app-level flag is the only opt-out Android offers. -->
+      <meta-data
+        android:name="android.webkit.WebView.MetricsOptOut"
+        android:value="true" />
+      <!-- androidx.emoji2 asks the system emoji-font provider (GMS on a stock device) for a downloadable
+           font shortly after first resume. No app data moves, but it is a third-party contact this build
+           does not need — bundled emoji are sufficient. -->
+      <provider
+        android:name="androidx.startup.InitializationProvider"
+        android:authorities="${applicationId}.androidx-startup"
+        tools:node="merge">
+        <meta-data
+          android:name="androidx.emoji2.text.EmojiCompatInitializer"
+          tools:node="remove" />
+      </provider>
       <activity
         android:name=".MainActivity"
         android:label="@string/app_name"
@@ -58,22 +76,6 @@
         <intent-filter>
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />
-        </intent-filter>
-        <intent-filter android:autoVerify="false">
-            <action android:name="android.intent.action.VIEW" />
-            <category android:name="android.intent.category.DEFAULT" />
-            <category android:name="android.intent.category.BROWSABLE" />
-            <data android:scheme="com.liftosaur.www" android:host="apple-callback" />
-        </intent-filter>
-        <intent-filter android:autoVerify="true">
-            <action android:name="android.intent.action.VIEW" />
-            <category android:name="android.intent.category.DEFAULT" />
-            <category android:name="android.intent.category.BROWSABLE" />
-            <data android:scheme="https" />
-            <data android:host="liftosaur.com" />
-            <data android:host="www.liftosaur.com" />
-            <data android:path="/program" />
-            <data android:pathPrefix="/p/" />
         </intent-filter>
       </activity>
       <provider

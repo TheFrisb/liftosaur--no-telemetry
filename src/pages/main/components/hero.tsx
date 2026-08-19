@@ -150,7 +150,7 @@ function StoresLinks(props: { deviceType?: "ios" | "android" | "desktop" }): JSX
               onClick={() => track({ redditname: "Lead", googlename: "outbound_click" })}
             >
               <img
-                src="https://tools.applemediaservices.com/api/badges/download-on-the-app-store/black/en-us?size=250x83&amp;releaseDate=1673481600"
+                src="/images/appstore-badge.svg"
                 alt="Download on the App Store"
                 style={{ width: "165px", height: "55px" }}
                 className="rounded-xl"

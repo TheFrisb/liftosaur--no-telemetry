@@ -48,14 +48,11 @@ import { NativeWorkoutBridge_finishWorkout, NativeWorkoutBridge_pauseWorkout } f
 import { NativeWatchBridge_sendFinishWorkoutToWatch } from "../utils/nativeWatchBridge";
 import { NativeWorkoutMirroring_resetWatchWorkoutState } from "../utils/nativeWorkoutMirroringBridge";
 import { Dialog_alert, Dialog_confirm } from "../utils/dialog";
-import type RB from "rollbar";
 import { useEqual } from "../utils/useEqual";
 import { usePerfRenderCount } from "../utils/usePerfRenderCount";
 import { PerfProbeSubtree } from "../utils/perfProbeSubtree";
 import { NavScreenContent } from "../navigation/NavScreenContent";
 import { useTrackClick } from "../utils/clickTracking";
-
-declare let Rollbar: RB | undefined;
 
 interface IWorkoutViewProps {
   history: IHistoryRecord[];
@@ -502,9 +499,7 @@ function WorkoutHeaderInner(props: IWorkoutHeaderProps): JSX.Element {
               // Finishing a workout is the most critical action — never swallow its failure silently.
               // The bare .catch(() => undefined) suppressed the global unhandledrejection reporter too.
               onFinish().catch((error) => {
-                if (typeof Rollbar !== "undefined" && Rollbar != null) {
-                  Rollbar.error(error instanceof Error ? error : new Error(String(error)));
-                }
+                console.error(error);
                 Dialog_alert("Something went wrong finishing your workout. Please try again.");
               });
             }}

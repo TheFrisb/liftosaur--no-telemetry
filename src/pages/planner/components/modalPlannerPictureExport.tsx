@@ -1,4 +1,4 @@
-import { JSX, useEffect, useRef, useState } from "react";
+import { JSX, useRef, useState } from "react";
 import { View, ScrollView, useWindowDimensions, LayoutChangeEvent, PixelRatio } from "react-native";
 import { GroupHeader } from "../../../components/groupHeader";
 import { Dialog_alert } from "../../../utils/dialog";
@@ -13,15 +13,10 @@ import { LinkButton } from "../../../components/linkButton";
 import { StringUtils_dashcase } from "../../../utils/string";
 import { ImageShareUtils } from "../../../utils/imageshare";
 import { ScrollableTabs } from "../../../components/scrollableTabs";
-import { Program_toUrl } from "../../../models/program";
 
 interface IModalPlannerPictureExportProps {
   settings: ISettings;
-  client: Window["fetch"];
-  userId?: string;
   program: IProgram;
-  isChanged: boolean;
-  url?: string;
   onClose: () => void;
 }
 
@@ -42,7 +37,6 @@ export function ModalPlannerPictureExportContent(props: IModalPlannerPictureExpo
   const sourceSizeRef = useRef<{ width: number; height: number } | undefined>(undefined);
   const layoutResolveRef = useRef<(() => void) | null>(null);
   const planner = props.program.planner!;
-  const [url, setUrl] = useState(!props.isChanged && props.url ? props.url : undefined);
   const [isCapturing, setIsCapturing] = useState(false);
 
   const initialDaysToShow = getInitialDaysToShow(planner);
@@ -50,18 +44,9 @@ export function ModalPlannerPictureExportContent(props: IModalPlannerPictureExpo
     showInfo: true,
     showDayDescription: true,
     showWeekDescription: true,
-    showQRCode: true,
     columns: 1,
     daysToShow: initialDaysToShow,
   });
-
-  useEffect(() => {
-    if (url == null) {
-      Program_toUrl(props.program, props.settings, props.client, props.userId).then((url2) => {
-        setUrl(url2);
-      });
-    }
-  }, []);
 
   const { width } = useWindowDimensions();
   const isWide = width >= 640;
@@ -92,7 +77,7 @@ export function ModalPlannerPictureExportContent(props: IModalPlannerPictureExpo
       pointerEvents="none"
       onLayout={onSourceLayout}
     >
-      <ProgramShareOutput ref={sourceRef} settings={props.settings} program={planner} options={config} url={url} />
+      <ProgramShareOutput ref={sourceRef} settings={props.settings} program={planner} options={config} />
     </View>
   ) : null;
 
@@ -111,7 +96,7 @@ export function ModalPlannerPictureExportContent(props: IModalPlannerPictureExpo
   );
 
   if (isWide) {
-    const preview = <ProgramShareOutput settings={props.settings} program={planner} options={config} url={url} />;
+    const preview = <ProgramShareOutput settings={props.settings} program={planner} options={config} />;
     return (
       <View className="flex-row flex-1">
         {offscreenSource}
@@ -150,7 +135,7 @@ export function ModalPlannerPictureExportContent(props: IModalPlannerPictureExpo
               <ScrollView contentContainerClassName="pb-8">
                 <ScrollView horizontal>
                   <View>
-                    <ProgramShareOutput settings={props.settings} program={planner} options={config} url={url} />
+                    <ProgramShareOutput settings={props.settings} program={planner} options={config} />
                   </View>
                 </ScrollView>
               </ScrollView>
@@ -273,12 +258,6 @@ function SettingsTab(props: ISettingsTabProps): JSX.Element {
         type="boolean"
         value={config.showInfo ? "true" : "false"}
         onChange={(v) => setConfig({ ...config, showInfo: v === "true" })}
-      />
-      <MenuItemEditable
-        name="Include QR Code"
-        type="boolean"
-        value={config.showQRCode ? "true" : "false"}
-        onChange={(v) => setConfig({ ...config, showQRCode: v === "true" })}
       />
       <MenuItemEditable
         name="Include week descriptions"

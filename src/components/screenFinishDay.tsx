@@ -1,4 +1,4 @@
-import { JSX, useState } from "react";
+import { JSX } from "react";
 import { View, Pressable, Platform } from "react-native";
 import { SvgUri, SvgXml } from "react-native-svg";
 import { BundledImages_svgXml } from "../utils/bundledImages";
@@ -19,7 +19,7 @@ import { Weight_display } from "../models/weight";
 import { Confetti } from "./confetti";
 import { IHistoryRecord, IProgram, IScreenMuscle, ISettings, IStats } from "../types";
 import { useNavOptions } from "../navigation/useNavOptions";
-import { Thunk_maybeRequestReview, Thunk_maybeRequestSignup, Thunk_pushScreen } from "../ducks/thunks";
+import { Thunk_pushScreen } from "../ducks/thunks";
 import { GroupHeader } from "./groupHeader";
 import { HistoryEntryView } from "./historyEntry";
 import { Collector } from "../utils/collector";
@@ -32,16 +32,10 @@ import {
   SendMessage_isAndroid,
   SendMessage_androidAppVersion,
 } from "../utils/sendMessage";
-import { IconInstagram } from "./icons/iconInstagram";
 import { WorkoutShareButton } from "./workoutShareButton";
-import { IconLink } from "./icons/iconLink";
 import { IconKebab } from "./icons/iconKebab";
 import { IconPicture } from "./icons/iconPicture";
-import { Share_generateLink } from "../models/share";
 import { ClipboardUtils_copy } from "../utils/clipboard";
-import { InternalLink } from "../internalLink";
-import { LinkButton } from "./linkButton";
-import { IconTiktok } from "./icons/iconTiktok";
 import { PersonalRecords } from "./personalRecords";
 import { ImagePreloader_dynohappy } from "../utils/imagePreloader";
 import { HostConfig_resolveUrl } from "../utils/hostConfig";
@@ -55,7 +49,6 @@ interface IProps {
   history: IHistoryRecord[];
   historyRecordId?: number;
   settings: ISettings;
-  userId?: string;
   dispatch: IDispatch;
   stats: IStats;
   allPrograms: IProgram[];
@@ -182,9 +175,9 @@ export function ScreenFinishDay(props: IProps): JSX.Element {
         </View>
 
         {isMobile ? (
-          <MobileShare userId={props.userId} history={props.history} record={record} settings={props.settings} />
+          <MobileShare history={props.history} record={record} settings={props.settings} />
         ) : (
-          <WebappShare userId={props.userId} history={props.history} record={record} settings={props.settings} />
+          <WebappShare history={props.history} record={record} settings={props.settings} />
         )}
 
         {eligibleForCreateProgramDay && (
@@ -216,8 +209,6 @@ export function ScreenFinishDay(props: IProps): JSX.Element {
               testID="finish-day-continue"
               onPress={() => {
                 props.dispatch(Thunk_pushScreen("main", undefined, { tab: "home" }));
-                props.dispatch(Thunk_maybeRequestReview());
-                props.dispatch(Thunk_maybeRequestSignup());
               }}
             >
               Continue
@@ -234,42 +225,13 @@ interface IMobileShareProps {
   history: IHistoryRecord[];
   record: IHistoryRecord;
   settings: ISettings;
-  userId?: string;
 }
 
 function MobileShare(props: IMobileShareProps): JSX.Element {
-  const historyRecordId = props.record.id;
   return (
     <View className="px-gutter py-4">
       <GroupHeader name="Share it!" />
       <View className="flex-row justify-between gap-4">
-        <View className="items-center">
-          <Pressable
-            className="nm-finishday-share-igstory"
-            onPress={() => navigateToModal("socialShareModal", { type: "igstory", historyRecordId })}
-          >
-            <IconInstagram />
-          </Pressable>
-          <Text className="text-xs text-text-secondary">IG Story</Text>
-        </View>
-        <View className="items-center">
-          <Pressable
-            className="nm-finishday-share-igfeed"
-            onPress={() => navigateToModal("socialShareModal", { type: "igfeed", historyRecordId })}
-          >
-            <IconInstagram />
-          </Pressable>
-          <Text className="text-xs text-text-secondary">IG Feed</Text>
-        </View>
-        <View className="items-center">
-          <Pressable
-            className="nm-finishday-share-tiktok"
-            onPress={() => navigateToModal("socialShareModal", { type: "tiktok", historyRecordId })}
-          >
-            <IconTiktok />
-          </Pressable>
-          <Text className="text-xs text-text-secondary">Tiktok</Text>
-        </View>
         <View className="items-center">
           <Pressable
             className="items-center justify-center w-10 h-10 rounded-full nm-finishday-share-text bg-background-subtle"
@@ -293,22 +255,6 @@ function MobileShare(props: IMobileShareProps): JSX.Element {
           <Text className="text-xs text-text-secondary">More</Text>
         </View>
       </View>
-      <View className="items-center mt-1">
-        <LinkButton
-          name="copy-workout-link"
-          onPress={() => {
-            if (props.userId) {
-              const link = Share_generateLink(props.userId, props.record.id);
-              ClipboardUtils_copy(link);
-              Dialog_alert("Copied!");
-            } else {
-              Dialog_alert("You should be logged in to copy link to a workout");
-            }
-          }}
-        >
-          or just copy a link
-        </LinkButton>
-      </View>
     </View>
   );
 }
@@ -316,14 +262,10 @@ function MobileShare(props: IMobileShareProps): JSX.Element {
 interface IWebappShareProps {
   history: IHistoryRecord[];
   record: IHistoryRecord;
-  userId?: string;
   settings: ISettings;
 }
 
 function WebappShare(props: IWebappShareProps): JSX.Element {
-  const [copiedLink, setCopiedLink] = useState<string | undefined>(undefined);
-  const userId = props.userId;
-
   return (
     <View className="px-gutter py-4">
       <GroupHeader name="Share it!" />
@@ -350,32 +292,6 @@ function WebappShare(props: IWebappShareProps): JSX.Element {
             <IconDoc />
           </Pressable>
           <Text className="text-xs text-text-secondary">Text</Text>
-        </View>
-        <View className="items-center">
-          <Pressable
-            className="items-center justify-center w-10 h-10 rounded-full bg-background-subtle"
-            onPress={() => {
-              if (userId) {
-                const link = Share_generateLink(userId, props.record.id);
-                ClipboardUtils_copy(link);
-                setCopiedLink(link);
-              } else {
-                Dialog_alert("You should be logged in to copy link to a workout");
-              }
-            }}
-          >
-            <IconLink />
-          </Pressable>
-          {copiedLink ? (
-            <View className="flex-row">
-              <Text className="text-xs text-text-secondary">Copied: </Text>
-              <InternalLink name="shared-workout-link" href={copiedLink} className="font-bold underline text-text-link">
-                Link
-              </InternalLink>
-            </View>
-          ) : (
-            <Text className="text-xs text-text-secondary">Copy Link</Text>
-          )}
         </View>
       </View>
     </View>

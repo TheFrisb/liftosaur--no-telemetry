@@ -180,7 +180,6 @@ const mainConfig = {
     usersdashboard: ["./src/usersdashboard.tsx", "./src/page.css", "./src/index.css"],
     paymentsdashboard: ["./src/paymentsdashboard.tsx", "./src/page.css", "./src/index.css"],
     "webpushr-sw": "./src/webpushr-sw.ts",
-    consent: "./src/consent/consentEntry.ts",
   },
   output: {
     filename: "[name].js",
@@ -309,14 +308,6 @@ const mainConfig = {
       {
         from: `docs`,
         to: `docs`,
-      },
-      {
-        from: `src/googleauthcallback.html`,
-        to: `googleauthcallback.html`,
-      },
-      {
-        from: `src/googleauthcallback-web.html`,
-        to: `googleauthcallback-web.html`,
       },
       {
         from: `src/liftosaur_example_csv.zip`,

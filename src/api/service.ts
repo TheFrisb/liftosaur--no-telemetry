@@ -187,38 +187,6 @@ export class Service {
     this.client = client;
   }
 
-  public async googleSignIn(
-    token: string,
-    id: string,
-    args: { forcedUserEmail?: string }
-  ): Promise<IGetStorageResponse> {
-    const historylimit = 20;
-    const body = JSON.stringify({
-      token,
-      id,
-      forceuseremail: args.forcedUserEmail,
-      historylimit,
-    });
-    const response = await this.client(`${__API_HOST__}/api/signin/google`, {
-      method: "POST",
-      body: body,
-      credentials: "include",
-      headers: Service_nativeClientHeaders(),
-    });
-    const json: IGetStorageResponse = await response.json();
-    json.storage.history = await this.getAllHistoryRecords({
-      alreadyFetchedHistory: json.storage.history,
-      historyLimit: historylimit,
-    });
-    return {
-      email: json.email,
-      storage: json.storage,
-      user_id: json.user_id,
-      is_new_user: json.is_new_user,
-      session: json.session,
-    };
-  }
-
   public async getAllHistoryRecords(args: {
     alreadyFetchedHistory?: IHistoryRecord[];
     historyLimit?: number;
@@ -268,96 +236,6 @@ export class Service {
     return json.history;
   }
 
-  public async appleSignIn(code: string, idToken: string, id: string): Promise<IGetStorageResponse> {
-    const historylimit = 20;
-    const response = await this.client(`${__API_HOST__}/api/signin/apple`, {
-      method: "POST",
-      body: JSON.stringify({
-        code,
-        idToken,
-        id,
-        historylimit,
-      }),
-      credentials: "include",
-      headers: Service_nativeClientHeaders(),
-    });
-    const json: IGetStorageResponse = await response.json();
-    json.storage.history = await this.getAllHistoryRecords({
-      alreadyFetchedHistory: json.storage.history,
-      historyLimit: historylimit,
-    });
-    return {
-      email: json.email,
-      storage: json.storage,
-      user_id: json.user_id,
-      is_new_user: json.is_new_user,
-      session: json.session,
-    };
-  }
-
-  public async emailSignUp(email: string, password: string, id: string): Promise<IEmailAuthResponse> {
-    return this.emailAuth(`${__API_HOST__}/api/signup/email`, { email, password, id });
-  }
-
-  public async emailSignIn(email: string, password: string, id: string): Promise<IEmailAuthResponse> {
-    return this.emailAuth(`${__API_HOST__}/api/signin/email`, { email, password, id });
-  }
-
-  private async emailAuth(url: string, body: Record<string, string>): Promise<IEmailAuthResponse> {
-    const historylimit = 20;
-    let response: Response;
-    let json: IGetStorageResponse & { status?: string; error?: string; providers?: string[] };
-    try {
-      response = await this.client(url, {
-        method: "POST",
-        body: JSON.stringify({ ...body, historylimit }),
-        credentials: "include",
-        headers: Service_nativeClientHeaders(),
-      });
-      json = await response.json();
-    } catch (e) {
-      return { type: "error", error: "network_error" };
-    }
-    if (!response.ok) {
-      return { type: "error", error: json.error || "unknown_error", providers: json.providers };
-    }
-    if (json.status === "confirmation_sent") {
-      return { type: "confirmation_sent" };
-    }
-    json.storage.history = await this.getAllHistoryRecords({
-      alreadyFetchedHistory: json.storage.history,
-      historyLimit: historylimit,
-    });
-    return {
-      type: "success",
-      response: {
-        email: json.email,
-        storage: json.storage,
-        user_id: json.user_id,
-        is_new_user: json.is_new_user,
-        session: json.session,
-      },
-    };
-  }
-
-  public async forgotPassword(email: string): Promise<{ error?: string; providers?: string[] }> {
-    try {
-      const response = await this.client(`${__API_HOST__}/api/auth/forgotpassword`, {
-        method: "POST",
-        body: JSON.stringify({ email }),
-        credentials: "include",
-        headers: Service_nativeClientHeaders(),
-      });
-      if (response.ok) {
-        return {};
-      }
-      const json = await response.json().catch(() => ({}));
-      return { error: json.error || "unknown_error", providers: json.providers };
-    } catch (e) {
-      return { error: "network_error" };
-    }
-  }
-
   public async resetPassword(token: string, password: string): Promise<{ error?: string }> {
     try {
       const response = await this.client(`${__API_HOST__}/api/auth/resetpassword`, {
@@ -391,24 +269,6 @@ export class Service {
       return { error: json.error || "unknown_error" };
     } catch (e) {
       return { error: "network_error" };
-    }
-  }
-
-  public async changePassword(currentPassword: string | undefined, newPassword: string): Promise<string | undefined> {
-    try {
-      const response = await this.client(`${__API_HOST__}/api/auth/changepassword`, {
-        method: "POST",
-        body: JSON.stringify({ currentPassword, newPassword }),
-        credentials: "include",
-        headers: Service_nativeClientHeaders(),
-      });
-      if (response.ok) {
-        return undefined;
-      }
-      const json = await response.json().catch(() => ({}));
-      return json.error || "unknown_error";
-    } catch (e) {
-      return "network_error";
     }
   }
 
@@ -541,19 +401,10 @@ export class Service {
     return json.data;
   }
 
-  public async postDebug(id: string, state: string, meta: Record<string, string>): Promise<boolean> {
-    try {
-      const compressed = await Encoder_encode(JSON.stringify({ state, meta }));
-      const response = await this.client(`${__API_HOST__}/api/debug`, {
-        method: "POST",
-        body: JSON.stringify({ id, data: compressed }),
-        credentials: "include",
-      });
-      const json = await response.json();
-      return json?.data === "ok";
-    } catch (e) {
-      return false;
-    }
+  // Uploaded the entire state document to /api/debug. Inert: this build has no server and no
+  // support flow that would consume it.
+  public async postDebug(_id: string, _state: string, _meta: Record<string, string>): Promise<boolean> {
+    return false;
   }
 
   public async postClaimKey(userid: string): Promise<{ key: string; expires: number } | undefined> {
@@ -742,18 +593,6 @@ export class Service {
     return JSON.parse(await Encoder_decode(json.storage));
   }
 
-  public async getExceptionData(id: string): Promise<string | undefined> {
-    const apiUrl = UrlUtils_build(`${__API_HOST__}/api/exception/${id}`);
-    try {
-      const result = await this.client(apiUrl.toString(), { credentials: "include" });
-      const json = await result.json();
-      const s3Response = await this.client(json.url);
-      return s3Response.text();
-    } catch (_) {
-      return undefined;
-    }
-  }
-
   private async cache(key: string, fn: () => Promise<unknown>): Promise<unknown> {
     if (cachePromises[key] == null) {
       cachePromises[key] = fn();
@@ -761,19 +600,9 @@ export class Service {
     return cachePromises[key];
   }
 
-  public async postEvent(event: IEventPayload): Promise<void> {
-    const nosync =
-      typeof window !== "undefined" && UrlUtils_build(window.location.href).searchParams.get("nosync") === "true";
-    if (nosync) {
-      return;
-    }
-    const url = UrlUtils_build(`${__API_HOST__}/api/event`);
-    await this.client(url.toString(), {
-      method: "POST",
-      body: JSON.stringify(event),
-      credentials: "include",
-    });
-  }
+  // Deliberately inert, like src/utils/posthog.ts. IEventPayload stays exported -- the lambda still
+  // uses the type.
+  public async postEvent(_event: IEventPayload): Promise<void> {}
 
   public async getUploadedImages(): Promise<string[]> {
     const url = UrlUtils_build(`${__API_HOST__}/api/uploadedimages`);
@@ -865,13 +694,6 @@ export class Service {
     }
   }
 
-  public async deleteAccount(): Promise<boolean> {
-    const url = UrlUtils_build(`${__API_HOST__}/api/deleteaccount`);
-    const response = await this.client(url.toString(), { method: "DELETE", credentials: "include" });
-    const json = await response.json();
-    return json.data === "ok";
-  }
-
   public async postShortUrl(urlToShorten: string, type: string, src?: string): Promise<string> {
     const url = UrlUtils_build(`${__API_HOST__}/shorturl/${type}`);
     const result = await this.client(url.toString(), {
@@ -884,17 +706,6 @@ export class Service {
       return UrlUtils_build(json.url, __HOST__).toString();
     } else {
       throw new Error("Couldn't shorten url");
-    }
-  }
-
-  public async getDataFromShortUrl(type: "p" | "n", id: string): Promise<{ data: string; s?: string; u?: string }> {
-    const url = UrlUtils_build(`${__API_HOST__}/api/${type}/${id}`);
-    const result = await this.client(url.toString(), { credentials: "include" });
-    if (result.ok) {
-      const json: { data: string; s?: string; u?: string } = await result.json();
-      return json;
-    } else {
-      throw new Error(`Couldn't parse short url: ${url.toString()}`);
     }
   }
 

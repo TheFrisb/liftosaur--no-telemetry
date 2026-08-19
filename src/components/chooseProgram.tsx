@@ -13,7 +13,6 @@ import { emptyProgramId, IProgramIndexEntry, Program_selectProgramAndGoHome } fr
 import { IconMagnifyingGlass } from "./icons/iconMagnifyingGlass";
 import { Tailwind_semantic } from "../utils/tailwindConfig";
 import { useRemScale } from "../utils/useRem";
-import { LinkButton } from "./linkButton";
 import { navigateToModal } from "../navigation/navigationService";
 
 interface IProps {
@@ -34,19 +33,7 @@ export function ChooseProgramView(props: IProps): JSX.Element {
   const hasCustomPrograms = props.customPrograms.length > 0;
   const remScale = useRemScale();
 
-  useNavOptions({
-    navTitle: "Choose a program",
-    navRightButtons: [
-      <LinkButton
-        key="import"
-        className="px-2 text-sm no-underline"
-        name="import-program"
-        onClick={() => navigateToModal("importFromLinkModal")}
-      >
-        Import
-      </LinkButton>,
-    ],
-  });
+  useNavOptions({ navTitle: "Choose a program" });
 
   return (
     <View className="flex-1 bg-background-default">

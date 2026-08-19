@@ -28,11 +28,14 @@ export function useThunkReducer<TState, TAction extends Record<string, unknown>,
     (action: IGThunk<TState, TAction, TEnv> | TAction) => {
       const oldState = state.current;
       if (typeof action === "function") {
-        (action(dispatch, getState, env) as Promise<void>).then(() => {
-          for (const onAction of onActions) {
-            onAction(dispatch, action, oldState, state.current);
-          }
-        });
+        (action(dispatch, getState, env) as Promise<void>)
+          .then(() => {
+            for (const onAction of onActions) {
+              onAction(dispatch, action, oldState, state.current);
+            }
+          })
+          // Without this every failed thunk rejects unhandled.
+          .catch((e) => console.warn("Thunk failed", e));
       } else {
         const newState = reduce(action);
         setState(newState);

@@ -1,4 +1,5 @@
 import { JSX, ReactNode } from "react";
+import { BundledImages_resolve } from "../utils/bundledImages";
 import { View, Pressable, Image } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text } from "./primitives/text";
@@ -11,11 +12,9 @@ import { Thunk_pushScreen } from "../ducks/thunks";
 import { IconDoc } from "./icons/iconDoc";
 import { navigateToModal } from "../navigation/navigationService";
 import { IconEditSquare } from "./icons/iconEditSquare";
-import { IconLink } from "./icons/iconLink";
 import { emptyProgramId, Program_selectProgramAndGoHome } from "../models/program";
 import { IconEquipmentKettlebell } from "./icons/iconEquipmentKettlebell";
 import { Tailwind_semantic } from "../utils/tailwindConfig";
-import { ImagePreloader_uri } from "../utils/imagePreloader";
 import { useTrackClick } from "../utils/clickTracking";
 
 interface IScreenProgramSelectProps {
@@ -52,13 +51,6 @@ export function ScreenProgramSelect(props: IScreenProgramSelectProps): JSX.Eleme
       onClick: () => navigateToModal("createProgramModal"),
     },
     {
-      key: "import",
-      icon: <IconLink size={24} />,
-      title: "Import from link",
-      description: "Paste a link from the program web editor",
-      onClick: () => navigateToModal("importFromLinkModal"),
-    },
-    {
       key: "adhoc",
       icon: <IconEquipmentKettlebell size={24} />,
       title: "Go without program",
@@ -75,7 +67,7 @@ export function ScreenProgramSelect(props: IScreenProgramSelectProps): JSX.Eleme
       <View className="flex-1 px-gutter pt-8 pb-4">
         <View className="items-center p-4">
           <Image
-            source={{ uri: ImagePreloader_uri("/images/dinoprogramselect.png") }}
+            source={BundledImages_resolve("/images/dinoprogramselect.png")}
             style={{ width: 208, height: 208 }}
             resizeMode="cover"
           />

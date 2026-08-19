@@ -6,7 +6,6 @@ import { ModalScreenContainer } from "../ModalScreenContainer";
 import { FormSheet } from "../FormSheet";
 import { Text } from "../../components/primitives/text";
 import {
-  Thunk_postDebug,
   Thunk_adminCheckKey,
   Thunk_adminLoginAsUser,
   Thunk_adminListDebugSnapshots,
@@ -65,11 +64,6 @@ export function NavModalDebug(): JSX.Element {
               </View>
             );
           })}
-        </View>
-        <View className="items-center mt-4">
-          <Button name="send-debug-info" kind="purple" onClick={() => dispatch(Thunk_postDebug())}>
-            Send Debug Info
-          </Button>
         </View>
         <View className="items-center mt-4">
           <Button

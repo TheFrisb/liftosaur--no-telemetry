@@ -75,18 +75,15 @@ import { NavModalNewEquipment } from "./modals/NavModalNewEquipment";
 import { NavModalPlates } from "./modals/NavModalPlates";
 import { NavModalNewFixedWeight } from "./modals/NavModalNewFixedWeight";
 import { NavModalCreateProgram } from "./modals/NavModalCreateProgram";
-import { NavModalImportFromLink } from "./modals/NavModalImportFromLink";
 import { NavModalAffiliate } from "./modals/NavModalAffiliate";
 import { NavModalImportFromOtherApps } from "./modals/NavModalImportFromOtherApps";
 import { NavModalDayFromAdhoc } from "./modals/NavModalDayFromAdhoc";
 import { NavModalNextWorkout } from "./modals/NavModalNextWorkout";
 import { NavModalWhatsnew } from "./modals/NavModalWhatsnew";
-import { NavModalSignupRequest } from "./modals/NavModalSignupRequest";
 import { NavModalHearAboutUs } from "./modals/NavModalHearAboutUs";
 import { NavModalCorruptedState } from "./modals/NavModalCorruptedState";
 import { NavModalDebug } from "./modals/NavModalDebug";
 import { NavModalWorkoutShare } from "./modals/NavModalWorkoutShare";
-import { NavModalSocialShare } from "./modals/NavModalSocialShare";
 import { NavModalCustomExercise } from "./modals/NavModalCustomExercise";
 import { NavModalMusclesOverride } from "./modals/NavModalMusclesOverride";
 import { NavModalEditProgramExerciseSet } from "./modals/NavModalEditProgramExerciseSet";
@@ -100,9 +97,6 @@ import { NavModalProgramRevisions } from "./modals/NavModalProgramRevisions";
 import { NavModalEditProgressScript } from "./modals/NavModalEditProgressScript";
 import { NavModalEditUpdateScript } from "./modals/NavModalEditUpdateScript";
 import { NavModalMonthCalendar } from "./modals/NavModalMonthCalendar";
-import { NavModalAccount } from "./modals/NavModalAccount";
-import { NavModalEmailAuth } from "./modals/NavModalEmailAuth";
-import { NavModalChangePassword } from "./modals/NavModalChangePassword";
 import { NavModalSubscriptionInfo } from "./modals/NavModalSubscriptionInfo";
 import { NavModalWeekInsightsDetails } from "./modals/NavModalWeekInsightsDetails";
 import { NavModalSetSplit } from "./modals/NavModalSetSplit";
@@ -368,18 +362,15 @@ export function AppNavigator(props: { initialScreen?: IScreen }): JSX.Element {
           <RootStack.Screen name="newPlateModal" component={NavModalPlates} />
           <RootStack.Screen name="newFixedWeightModal" component={NavModalNewFixedWeight} />
           <RootStack.Screen name="createProgramModal" component={NavModalCreateProgram} />
-          <RootStack.Screen name="importFromLinkModal" component={NavModalImportFromLink} />
           <RootStack.Screen name="affiliateModal" component={NavModalAffiliate} />
           <RootStack.Screen name="importFromOtherAppsModal" component={NavModalImportFromOtherApps} />
           <RootStack.Screen name="dayFromAdhocModal" component={NavModalDayFromAdhoc} />
           <RootStack.Screen name="nextWorkoutModal" component={NavModalNextWorkout} />
           <RootStack.Screen name="whatsnewModal" component={NavModalWhatsnew} />
-          <RootStack.Screen name="signupRequestModal" component={NavModalSignupRequest} />
           <RootStack.Screen name="hearAboutUsModal" component={NavModalHearAboutUs} />
           <RootStack.Screen name="corruptedStateModal" component={NavModalCorruptedState} />
           <RootStack.Screen name="debugModal" component={NavModalDebug} />
           <RootStack.Screen name="workoutShareModal" component={NavModalWorkoutShare} />
-          <RootStack.Screen name="socialShareModal" component={NavModalSocialShare} />
           <RootStack.Screen name="customExerciseModal" component={NavModalCustomExercise} />
           <RootStack.Screen name="musclesOverrideModal" component={NavModalMusclesOverride} />
           <RootStack.Screen name="editProgramExerciseSetModal" component={NavModalEditProgramExerciseSet} />
@@ -393,9 +384,6 @@ export function AppNavigator(props: { initialScreen?: IScreen }): JSX.Element {
           <RootStack.Screen name="editProgressScriptModal" component={NavModalEditProgressScript} />
           <RootStack.Screen name="editUpdateScriptModal" component={NavModalEditUpdateScript} />
           <RootStack.Screen name="monthCalendarModal" component={NavModalMonthCalendar} />
-          <RootStack.Screen name="accountModal" component={NavModalAccount} />
-          <RootStack.Screen name="emailAuthModal" component={NavModalEmailAuth} />
-          <RootStack.Screen name="changePasswordModal" component={NavModalChangePassword} />
           <RootStack.Screen name="subscriptionInfoModal" component={NavModalSubscriptionInfo} />
           <RootStack.Screen name="weekInsightsDetailsModal" component={NavModalWeekInsightsDetails} />
           <RootStack.Screen name="setSplitModal" component={NavModalSetSplit} />

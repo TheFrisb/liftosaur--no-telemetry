@@ -118,7 +118,11 @@ export function BuiltinProgramsList(props: IProps): JSX.Element {
 
   const listEmpty = (
     <View className="px-6 py-8">
-      <Text className="text-lg text-center text-text-secondarysubtle">No programs found with selected filters</Text>
+      <Text className="text-lg text-center text-text-secondarysubtle">
+        {props.programsIndex.length === 0
+          ? "Couldn't load the program list"
+          : "No programs found with selected filters"}
+      </Text>
     </View>
   );
 

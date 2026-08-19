@@ -1,118 +1,108 @@
-# 🏋 Liftosaur: Open-source powerful weight lifting tracker PWA for coders.
+# Liftosaur — offline personal build
 
-* Link: https://www.liftosaur.com
-* **[Features roadmap](https://github.com/astashov/liftosaur/discussions)**
-* **[Bugs](https://github.com/astashov/liftosaur/issues)**
+A fork of [Liftosaur](https://github.com/astashov/liftosaur) stripped down to one thing: a
+weightlifting tracker you build yourself, install on your own phone, and run with no account, no
+server and no network.
 
-<img src="https://raw.github.com/astashov/liftosaur/master/screenshot2.png" alt="Liftosaur Screenshot" width="360" />
+Upstream is an excellent app. This fork is not a better version of it — it is a narrower one, for
+people who would rather their training log never leave the device.
 
-It's mobile app, that's available as:
+## What is different from upstream
 
-- [PWA](https://www.liftosaur.com/app) - meaning you can open the page in a browser on your mobile phone, add it to a home screen, and it will behave exactly as a regular app.
-- [Android app](https://play.google.com/store/apps/details?id=com.liftosaur.www.twa?referrer=utm_source%3Dgithub) - thin Android app around this PWA with some native features added.
-- [iOS app](https://apps.apple.com/app/apple-store/id1661880849?pt=126680920&mt=8&ct=github) - thin iOS app around this PWA with some native features added.
+**The app cannot reach the network.** `android.permission.INTERNET` is removed from the manifest, so
+this is enforced by Android, not by the code. Everything below follows from that, and was removed
+rather than merely disabled:
 
-The main idea is to make a weightlifting tracker app, that is flexible enough to implement pretty much any weightlifting routine. It would be a platform for your experiments in weightlifting, you can try any progression and deloading logic you want to see what suits you better. It automatically handles progressive overloads and deloads based on the logic you define. Any program should be possible to implement - Stronglifts 5x5, GZCLP, any 5/3/1s, any PPL, you name it.
+- No analytics, telemetry, crash reporting or attribution. No PostHog, AppsFlyer, Rollbar, Firebase,
+  Google Play Services or advertising ID — none of them are in the APK at all.
+- No accounts, no sign-in, no Google/Apple SSO, no cloud sync. Accounts are local only; the switcher
+  still works if you want separate logs on one phone.
+- No deep links. The app registers no URL scheme and no `https://liftosaur.com` intent filter, so
+  nothing outside it can hand it data.
+- No social sharing. No Instagram, TikTok, Facebook or any third-party app id. Sharing an image or a
+  file goes through the normal Android share sheet.
+- No over-the-air updater. The JS bundle always comes from `assets://` inside the APK you built.
+- No subscriptions or paywall. Every feature is unlocked.
 
-To describe the logic, there's a built-in scripting language called [Liftoscript](https://www.liftosaur.com/doc), which is a very simple programming language with JavaScript-like syntax. It has some built-in variables and some custom number types (e.g. `kg` and `lb`), but other than that it's pretty simple. E.g. Stronglifts 5x5 logic could look like this if written in Liftoscript:
+**Everything else still works, offline:** workout tracking, Liftoscript programs, the 60 built-in
+programs, all 728 exercise images, graphs, history, the plates calculator, rest timers and
+notifications, and Health Connect.
 
-```js
-if (completedReps >= reps) {
-  state.weight = state.weight + 5lb
-} else {
-  state.failures = state.failures + 1
-}
-if (state.failures > 2) {
-  state.failures = 0
-  state.weight = state.weight * 0.9
-}
+**Backups are JSON files.** Since there is no sync, this is the only way your data survives losing
+the phone. Settings → Import / Export → *Export data to JSON file*. Do it regularly.
+
+## Building an APK
+
+You need Android SDK build tools, and **JDK 17 or 21** — under JDK 24+ AGP treats a prefab warning as
+a build failure, so a newer JDK does not merely warn, it fails.
+
+```bash
+git clone <this repo> && cd liftosaur--no-telemetry
+npm install
+export JAVA_HOME=/path/to/jdk-21      # or pin org.gradle.java.home in ~/.gradle/gradle.properties
+npm run build:android-apk
+# → android/app/build/outputs/apk/release/app-release.apk
 ```
 
-# Features
+The first build needs network — `npm install`, Gradle dependencies, and `npm run assets:offline`,
+which downloads and compresses ~730 exercise images and generates the `require()` map that bundles
+them into the APK. `assets/exerciseImages/` and `src/generated/` are gitignored, so this step is not
+optional on a fresh clone. `build:android-apk` runs it for you. After that the app itself never needs
+network again.
 
-- Built-in workout programs - 5/3/1, GZCLP, Starting Strength, etc
-- Any workout program is fully customizable - you can clone existing one and adjust it to your needs. Every single program is written using Liftoscript right in the app, so every bit of it could be changed.
-- Simple exercise editor if you don't want to mess with Liftoscript, that still allows to specify simple progression/deload logic.
-- Advanced exercise editor if you want to unleash the full power of Liftoscript.
-- Workout history
-- Offline mode, it doesn't need Internet to work (still needs though if you have an account and want to save progress).
-- Plates calculator right on the progress screen. Each weight is prefixed with plates you need to use to get to that weight, it looks like: `45/25/25/10 255lb` meaning you need to add 1x45lb, 2x25lb and 1x10lb plates on each side of the olympic barbell to get `255lb`. You define your plates inventory in Settings.
-- All weights are rounded according to your available bars and plates, which you set up in Settings.
-- Rest Timers - configurable globally and per exercise, with a Push Notification when the timer is expired (works only on native apps though).
-- Cloud storage - if you create an account, your progress will be saved on the server.
-- Graphs - see the visual progression of your lifts, define what Graphs you need on the Graphs screen.
-- Muscle map - see what muscles get activated in your day or in the whole program relatively to each other.
-- Exercise substitution based on similar activated muscles.
-- Custom exercises.
-- Warmup sets, which you can configure as a percentage of the weight of the first set, or just as an absolute lb or kg value. Each exercise has defaults, but you can change it.
-- "Playgrounds" when editing exercises, so you could test the logic or exercises.
-- Previews of each program available, with playgrounds, e.g. [Basic Beginner Routine](https://www.liftosaur.com/programs/basicBeginner).
-- If you did similar sets x reps for some exercise previously, it shows your last results. Same for AMRAPs.
-- Optional public profile page, e.g. this is [mine](https://www.liftosaur.com/profile/tiolnbjbleke).
-- Track bodyweight and other body measurements (biceps, chest, waist, etc)
-- Correlate bodyweight changes with lifts graphs
-- Web Editor to create programs
-- Shareable programs - you can build a program, generate a link, and import on another phone.
+Install it with `adb install -r android/app/build/outputs/apk/release/app-release.apk`.
 
-# Implementation details
+### Signing
 
-It's a regular Preact/TypeScript app. State manager is custom, similar to Redux + Thunks, but using [lens-shmens](https://github.com/astashov/lens-shmens#why) to avoid Redux-like boilerplate. It's a PWA, so there's a simple service worker, that caches the network calls. The setup is similar to what's described in [this blog post](https://www.liftosaur.com/blog/posts/offline-mode-in-liftosaur/).
+By default the release APK is signed with Android's stock debug key. That is fine for your own phone.
+It means the APK cannot upgrade over an install signed with a different key, and you should not hand
+it to anyone else.
 
-I try to be efficient with the JavaScript size, and avoid heavy third-party libraries. As a result, the whole app weights ~200kb, where ~100kb are various third-party libs. The major third-party libs are:
+To use your own key:
 
-- [CodeMirror](https://codemirror.net/) for the code editor
-- [Preact](https://preactjs.com/) for a view layer
-- [Prism](https://prismjs.com/) for code highlighting
-- [uPlot](https://github.com/leeoniya/uPlot) for graphs
-- [Rollbar](https://rollbar.com/) for error reporting
-- [11ty](https://www.11ty.dev/) for the blog
-- [Cypress](https://www.cypress.io/) for integration tests
-- [Tailwind CSS](https://tailwindcss.com/) for CSS
-- [Jimp](https://github.com/oliver-moran/jimp) for generating dynamic `og:image` images (like [this](https://www.liftosaur.com/profileimage/tiolnbjbleke)) for social media
-
-For RPE multiplier calculations we use the formula from https://gitlab.com/openpowerlifting/plsource
-
-Server-side part is AWS Lambdas + DynamoDB + S3 + a bunch of other AWS services. DynamoDB is not a great choice for this app, I'd prefer a relational database here, frankly. But AWS Lambdas + DynamoDB + S3 are pretty cheap, easily scalable, fully managed with backups, so sticking with it for now.
-
-I deploy everything via AWS CDK, the setup is described in [this blog post](liftosaur.com/blog/posts/how-i-moved-liftosaur-from-cloudflare-workers-to-lambda/). I also created an [AWS CDK Lambda TypeScript starter](https://github.com/astashov/aws-cdk-lambda-typescript-starter), to simplify creating similar environment for pet projects.
-
-# How to run locally
-
-If you want to run liftosaur locally firstly ensure that you have Node 18 and npm installed
-
-Then comment out the 
-```
-devServer:{ }
-```
-block from the `webpack.config.js` file
-
-Run
-```
-$ npm install
-$ npm start
+```bash
+keytool -genkeypair -v -keystore ~/.keys/liftosaur.keystore -alias liftosaur \
+        -keyalg RSA -keysize 4096 -validity 10000
+cp android/keystore.properties.example android/keystore.properties
+# fill it in; storeFile must be an absolute path
 ```
 
-Then, open http://localhost:8080/app. That's it! But that will only give you offline-like experience, so there will be no local API server running.
+`android/keystore.properties` is gitignored. Back up the keystore — losing it means you can never
+upgrade an installed build in place, only uninstall and reinstall, which erases your data unless you
+have a JSON export.
 
-Running the server is a bit trickier, and frankly still tied to `liftosaur.com` domain, so probably would not be easy to run, you'd need to modify a bunch of things in `liftosaur-cdk/liftosaur-cdk.ts` file. If you still want to try, then you need to set up AWS account, add `AWS_ACCESS_KEY_ID`,`AWS_SECRET_ACCESS_KEY`,`AWS_REGION` env vars, and set the necessary permission policies for your user:
+## Verifying the claims yourself
 
-- SecretsManagerReadWrite
-- AmazonDynamoDBFullAccess
-- AmazonEC2ContainerRegistryFullAccess
-- AmazonS3FullAccess
-- CloudFrontFullAccess
-- AmazonSESFullAccess
-- AmazonAPIGatewayAdministrator
-- AmazonSSMFullAccess
-- AmazonRoute53FullAccess
-- AWSCloudFormationFullAccess
-- AmazonElasticContainerRegistryPublicFullAccess
-- AWSLambdaFullAccess
+Do not take the list above on trust; the point of building it yourself is that you can check.
 
-Create new secrets in AWS Secrets Manager, with the names listed in `secretArns` variable in `liftosaur-cdk.ts`. Those could be pretty much any random strings.
+```bash
+APK=android/app/build/outputs/apk/release/app-release.apk
 
-Then, run `npm cdk-deploy`, that should create 2 environments - one for prod, one for dev. Again, there could be some things you want to change in `lifosaur-cdk.ts` to make it work. After that, run `npm start:server`, and it will start a local server.
+# no network permission
+aapt2 dump permissions $APK | grep -i internet          # expect nothing
 
-# Contributing
+# no analytics / social SDKs in the compiled code
+unzip -p $APK 'classes*.dex' | strings -a | grep -icE 'posthog|appsflyer|rollbar|firebase|instagram|facebook|tiktok'
 
-If you want to propose a feature, or found a bug - [create an issue](https://github.com/astashov/liftosaur/issues) on Github.
+# every URL left in the JS bundle
+unzip -p $APK assets/index.android.bundle | strings -a | grep -oE 'https?://[^"]+' | sort -u
+```
+
+The last one is the interesting check: what survives is documentation links you can tap, an
+XML namespace or two, and `https://localhost.invalid` — a reserved TLD the API host points at, so any
+code path that somehow escaped the offline client resolves nowhere instead of reaching a real server.
+
+## Repo notes
+
+- `PRIVACY-AUDIT.md` is the working record of what was removed and why, written across several audit
+  passes. Section 12 onward reflects the current state.
+- `llms/liftoscript*.md` and `llms/program_design.md` document the Liftoscript language and are
+  current. `llms/architecture.md` describes the old Preact PWA architecture and is historical.
+- `lambda/` and `liftosaur-cdk/` are upstream's backend. Nothing in this build talks to them, and
+  they are not deployed from here — they are kept only so the shared code still typechecks.
+- iOS is not built from this checkout and has not been given the same treatment.
+
+## Credits and licence
+
+All the actual work is [Anton Astashov's](https://github.com/astashov/liftosaur). This fork only
+removes things. Same licence as upstream.

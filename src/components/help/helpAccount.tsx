@@ -6,13 +6,16 @@ export function HelpAccount(): JSX.Element {
   return (
     <View>
       <Text className="pb-2 text-xl font-semibold">Settings - Account</Text>
-      <Text className="pb-2 text-sm">You can log in and log out on this screen.</Text>
       <Text className="pb-2 text-sm">
-        For now, we only support <Text className="text-sm font-bold">login via Google</Text>.
+        This build has no cloud accounts. Your identity is a local anonymous id, and everything stays on this device.
       </Text>
       <Text className="pb-2 text-sm">
-        After you log in, your data will be synced to the cloud, so even if you lose your phone, your progress won't be
-        lost.
+        You can keep several separate local accounts here and switch between them - each one has its own programs and
+        history.
+      </Text>
+      <Text className="pb-2 text-sm">
+        Because nothing is synced, <Text className="text-sm font-bold">exporting your data is your only backup</Text>.
+        Use Settings - Export to save a JSON file somewhere safe, and do it regularly.
       </Text>
     </View>
   );

@@ -1,23 +1,10 @@
-import { createContext, useCallback, useContext } from "react";
+import { createContext, useCallback } from "react";
 import type { IDispatch } from "../ducks/types";
-import { Thunk_log, Thunk_postevent } from "../ducks/thunks";
 
+// The context stays -- two providers still mount it -- but click tracking itself is inert in this
+// build. The hook keeps returning a stable identity so consumer memo deps are unaffected.
 export const ClickTrackingContext = createContext<IDispatch | null>(null);
 
 export function useTrackClick(): (name: string, className?: string) => void {
-  const dispatch = useContext(ClickTrackingContext);
-  return useCallback(
-    (name: string, className?: string) => {
-      if (!dispatch) {
-        return;
-      }
-      const lsClass = className?.split(/\s+/).find((c) => c.startsWith("ls-"));
-      const eventName = lsClass || `nm-${name}`;
-      dispatch(Thunk_postevent("click-" + eventName));
-      if (lsClass) {
-        dispatch(Thunk_log(lsClass));
-      }
-    },
-    [dispatch]
-  );
+  return useCallback((_name: string, _className?: string) => {}, []);
 }

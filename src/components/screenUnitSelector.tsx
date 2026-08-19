@@ -1,4 +1,5 @@
 import type { JSX } from "react";
+import { BundledImages_resolve } from "../utils/bundledImages";
 import { View, Pressable, Image } from "react-native";
 import { Text } from "./primitives/text";
 import { IDispatch } from "../ducks/types";
@@ -8,7 +9,6 @@ import { ISettings } from "../types";
 import { useNavOptions } from "../navigation/useNavOptions";
 import { Thunk_pushScreen } from "../ducks/thunks";
 import { lb } from "lens-shmens";
-import { ImagePreloader_uri } from "../utils/imagePreloader";
 
 interface IProps {
   dispatch: IDispatch;
@@ -27,7 +27,7 @@ export function ScreenUnitSelector(props: IProps): JSX.Element {
         <View className="w-full h-full border border-border-cardyellow rounded-2xl bg-background-cardyellow">
           <View className="items-center p-4">
             <Image
-              source={{ uri: ImagePreloader_uri("/images/dinounit.png") }}
+              source={BundledImages_resolve("/images/dinounit.png")}
               style={{ width: 240, height: 192 }}
               resizeMode="contain"
             />

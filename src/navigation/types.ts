@@ -127,18 +127,15 @@ export type IRootStackParamList = {
   newPlateModal: { equipment: IEquipment };
   newFixedWeightModal: { equipment: IEquipment };
   createProgramModal: { adhocProgressId?: number; adhocHistoryRecordId?: number } | undefined;
-  importFromLinkModal: undefined;
   affiliateModal: undefined;
   importFromOtherAppsModal: undefined;
   dayFromAdhocModal: { progressId?: number; historyRecordId?: number };
   nextWorkoutModal: undefined;
   whatsnewModal: undefined;
-  signupRequestModal: undefined;
   hearAboutUsModal: undefined;
   corruptedStateModal: undefined;
   debugModal: undefined;
   workoutShareModal: { progressId: number };
-  socialShareModal: { type: "igstory" | "igfeed" | "tiktok"; progressId?: number; historyRecordId?: number };
   customExerciseModal: { exerciseId?: string };
   musclesOverrideModal: { exerciseType: IExerciseType };
   tourModal: undefined;
@@ -152,9 +149,6 @@ export type IRootStackParamList = {
   editProgressScriptModal: { exerciseStateKey: string; programId: string };
   editUpdateScriptModal: { exerciseStateKey: string; programId: string };
   monthCalendarModal: undefined;
-  accountModal: undefined;
-  emailAuthModal: { navigateHomeOnSignIn?: boolean } | undefined;
-  changePasswordModal: undefined;
   subscriptionInfoModal: { type: "platesCalculator" | "graphs" | "notifications" | "weekInsights" | "watch" | "mcp" };
   weekInsightsDetailsModal: { selectedFirstDayOfWeek: number };
   setSplitModal: {

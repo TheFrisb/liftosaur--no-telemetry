@@ -27,7 +27,6 @@ export function LoginHtml(props: IProps): JSX.Element {
       isLoggedIn={!!props.account}
       client={client}
       url={"/login"}
-      redditPixel={true}
     >
       <LoginContent client={client} {...data} />
     </Page>

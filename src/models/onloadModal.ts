@@ -3,25 +3,15 @@ import { WhatsNew_doesHaveNewUpdates } from "./whatsnew";
 
 export type IOnloadModal = "whatsnew" | "hearaboutus";
 
-const HEAR_ABOUT_US_COOLDOWN_MS = 1000 * 60 * 60 * 24 * 7;
-
 export function OnloadModal_shouldShowWhatsNew(state: IState): boolean {
   return state.storage.whatsNew != null && WhatsNew_doesHaveNewUpdates(state.storage.whatsNew);
 }
 
-export function OnloadModal_shouldShowHearAboutUs(state: IState): boolean {
-  if (state.storage.currentProgramId == null) {
-    return false;
-  }
-  const hearAboutUs = state.storage.hearAboutUs;
-  const requests = hearAboutUs?.requests ?? [];
-  const lastRequest = requests[requests.length - 1];
-  return (
-    hearAboutUs?.result == null &&
-    !hearAboutUs?.done &&
-    requests.length < 3 &&
-    (lastRequest == null || Date.now() - lastRequest > HEAR_ABOUT_US_COOLDOWN_MS)
-  );
+// "How did you hear about us?" is marketing attribution. Its answer was only ever consumed by the
+// event logger, which is a no-op in this build, so the survey asked the user for data that goes
+// nowhere -- up to three times.
+export function OnloadModal_shouldShowHearAboutUs(_state: IState): boolean {
+  return false;
 }
 
 export function OnloadModal_getNext(state: IState): IOnloadModal | undefined {

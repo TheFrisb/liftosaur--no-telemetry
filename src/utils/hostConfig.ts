@@ -1,7 +1,8 @@
 import { Platform } from "react-native";
 
 function baseHost(): string {
-  return (globalThis as { __HOST__?: string }).__HOST__ ?? "https://www.liftosaur.com";
+  // Never silently fall back to production if the global is missing.
+  return (globalThis as { __HOST__?: string }).__HOST__ ?? "https://localhost.invalid";
 }
 
 export function HostConfig_imageHost(): string {

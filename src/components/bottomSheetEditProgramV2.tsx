@@ -1,8 +1,5 @@
 import type { JSX } from "react";
-import { Text } from "./primitives/text";
-
 import { BottomSheetItem } from "./bottomSheetItem";
-import { IconLink } from "./icons/iconLink";
 import { IconPicture } from "./icons/iconPicture";
 import { IconSpinner } from "./icons/iconSpinner";
 import { IconDoc2 } from "./icons/iconDoc2";
@@ -11,10 +8,8 @@ interface IProps {
   isHidden: boolean;
   isLoggedIn: boolean;
   isLoadingRevisions: boolean;
-  isAffiliateEnabled: boolean;
-  onExportProgramToLink: () => void;
-  onShareProgramToLink: () => void;
   onGenerateProgramImage: () => void;
+  onExportProgramToFile: () => void;
   onLoadRevisions: () => void;
   onClose: () => void;
 }
@@ -26,27 +21,6 @@ export function BottomSheetEditProgramV2Content(props: IBottomSheetEditProgramV2
     <>
       <BottomSheetItem
         isFirst={true}
-        name="copy-link"
-        className="ls-public-share-program"
-        title="Copy Shareable Link to Program"
-        icon={<IconLink />}
-        description={
-          <Text className="text-xs text-text-secondary">
-            To share it with somebody
-            {props.isAffiliateEnabled ? (
-              <>
-                ,{" "}
-                <Text className="px-1 text-xs rounded-md border-border-cardyellow bg-background-yellowdark text-text-purple">
-                  as an affiliate link
-                </Text>
-              </>
-            ) : null}
-            .
-          </Text>
-        }
-        onClick={props.onShareProgramToLink}
-      />
-      <BottomSheetItem
         name="generate-image"
         className="ls-generate-image"
         title="Generate program image"
@@ -54,16 +28,16 @@ export function BottomSheetEditProgramV2Content(props: IBottomSheetEditProgramV2
         description="To share it with somebody."
         onClick={props.onGenerateProgramImage}
       />
+      <BottomSheetItem
+        name="export-program-file"
+        className="ls-export-program-file"
+        title="Export program to a file"
+        icon={<IconDoc2 />}
+        description="A JSON file you can back up or send to somebody."
+        onClick={props.onExportProgramToFile}
+      />
       {props.isLoggedIn && (
         <>
-          <BottomSheetItem
-            name="copy-link"
-            className="ls-private-export-program"
-            title="Copy Private Link to Program"
-            icon={<IconLink />}
-            description="To edit it on your laptop in a browser."
-            onClick={props.onExportProgramToLink}
-          />
           <BottomSheetItem
             name="show-program-revisions"
             className="ls-show-program-revisions"

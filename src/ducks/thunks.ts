@@ -5,8 +5,8 @@ import type { INavigateOpts } from "../navigation/navigationService";
 import type { IAllScreenParamList } from "../navigation/types";
 
 import { getNavigationService } from "../navigation/navUtils";
-import RB from "rollbar";
-import { IGetStorageResponse, IPostSyncResponse, Service } from "../api/service";
+import { IPostSyncResponse } from "../api/service";
+import { BuiltinPrograms_load } from "../utils/builtinPrograms";
 import { lb } from "lens-shmens";
 import {
   Program_getProgram,
@@ -18,13 +18,9 @@ import {
   Program_nextHistoryRecord,
   Program_create,
   Program_exportProgramToFile,
-  Program_exportProgramToLink,
 } from "../models/program";
-import { getGoogleAccessToken } from "../utils/googleAccessToken";
-import { SignIn_google, SignIn_apple, SignOut_google } from "../utils/signIn";
 import { Platform } from "react-native";
 import { Dialog_confirm, Dialog_alert } from "../utils/dialog";
-import { InAppReview_request } from "../utils/inAppReview";
 import {
   IApplePromotionalOffer,
   IEnv,
@@ -45,7 +41,6 @@ import {
   IProgram,
   IStorage,
   IExerciseType,
-  ISettings,
   IDayData,
   IHistoryRecord,
   IWeight,
@@ -84,7 +79,6 @@ import {
 } from "../utils/subscriptions";
 import {
   SendMessage_isIos,
-  SendMessage_toIosWithResult,
   SendMessage_toIos,
   SendMessage_print,
   SendMessage_toAndroid,
@@ -100,7 +94,6 @@ import {
   IapHelpers_readReceiptOrJwsIOS,
 } from "../utils/iapHelpers";
 import { UidFactory_generateUid } from "../utils/generator";
-import { ClipboardUtils_copy } from "../utils/clipboard";
 import {
   Progress_getProgress,
   Progress_getProgressById,
@@ -115,12 +108,8 @@ import {
 import { Reps_findNextEntryAndSetIndex } from "../models/set";
 import { NativeTimerBridge_stopTimer } from "../utils/nativeTimerBridge";
 import { NativeWorkoutBridge_discardWorkout } from "../utils/nativeWorkoutBridge";
-import { IImportLinkData, ImportFromLink_importFromLink } from "../utils/importFromLink";
-import { getLatestMigrationVersion } from "../migrations/migrations";
 import { LogUtils_log } from "../utils/log";
 import { lg } from "../utils/posthog";
-import { RollbarUtils_config } from "../utils/rollbar";
-import { UrlUtils_build } from "../utils/url";
 import { ImportFromLiftosaur_convertLiftosaurCsvToHistoryRecords } from "../utils/importFromLiftosaur";
 import { ImportFromHevy_convertHevyCsvToHistoryRecords } from "../utils/importFromHevy";
 import { Sync_getStorageUpdate2 } from "../utils/sync";
@@ -141,75 +130,14 @@ import {
 } from "../pages/planner/models/plannerProgram";
 import { Weight_oppositeUnit } from "../models/weight";
 import { ICollectionVersions } from "../models/versionTracker";
-import { DeviceId_get } from "../utils/deviceId";
 import {
   LiveActivityManager_updateProgressLiveActivity,
   LiveActivityManager_updateLiveActivityForNextEntry,
 } from "../utils/liveActivityManager";
-import { KeychainStore_setAuthToken, KeychainStore_clearAuthToken, IAuthToken } from "../utils/keychainStore";
-import { NativeWatchBridge_sendAuthToWatch, NativeWatchBridge_sendClearAuthToWatch } from "../utils/nativeWatchBridge";
-import { Analytics_trackPurchase, Analytics_trackSignUp } from "../utils/analytics";
-
-declare let Rollbar: RB;
+import { NativeWatchBridge_sendClearAuthToWatch } from "../utils/nativeWatchBridge";
 
 export class NoRetryError extends Error {
   public noretry = true;
-}
-
-export function Thunk_googleSignIn(cb?: (state: IState) => void): IThunk {
-  return async (dispatch, getState, env) => {
-    if (Platform.OS !== "web") {
-      const result = await SignIn_google();
-      if (result?.idToken == null && result?.accessToken == null) {
-        if (cb) {
-          cb(getState());
-        }
-        return;
-      }
-      const token = result.idToken || result.accessToken!;
-      const state = getState();
-      const userId = state.user?.id || state.storage.tempUserId;
-      const loginResult = await load(dispatch, "Logging in", async () => {
-        return env.service.googleSignIn(token, userId, {});
-      });
-      await load(dispatch, "Signing in", () => {
-        return handleLogin(dispatch, loginResult, env.service.client, userId);
-      });
-      if (cb) {
-        cb(getState());
-      }
-      dispatch(Thunk_sync2());
-      return;
-    }
-    const url = UrlUtils_build(window.location.href);
-    const forcedUserEmail = url.searchParams.get("forceuseremail");
-    if (forcedUserEmail == null) {
-      const accessToken = await getGoogleAccessToken();
-      if (accessToken != null) {
-        const state = getState();
-        const userId = state.user?.id || state.storage.tempUserId;
-        const result = await load(dispatch, "Logging in", async () => {
-          return env.service.googleSignIn(accessToken, userId, {});
-        });
-        await load(dispatch, "Signing in", () => {
-          return handleLogin(dispatch, result, env.service.client, userId);
-        });
-        if (cb) {
-          cb(getState());
-        }
-        dispatch(Thunk_sync2());
-      }
-    } else {
-      const state = getState();
-      const userId = state.user?.id || state.storage.tempUserId;
-      const result = await env.service.googleSignIn(forcedUserEmail, userId, { forcedUserEmail });
-      await load(dispatch, "Logging in", () => handleLogin(dispatch, result, env.service.client, userId));
-      if (cb) {
-        cb(getState());
-      }
-      dispatch(Thunk_sync2());
-    }
-  };
 }
 
 export interface IEmailAuthResult {
@@ -218,102 +146,9 @@ export interface IEmailAuthResult {
   confirmationSent?: boolean;
 }
 
-export function Thunk_emailAuth(
-  mode: "signin" | "signup",
-  email: string,
-  password: string,
-  cb: (result: IEmailAuthResult, state: IState) => void
-): IThunk {
-  return async (dispatch, getState, env) => {
-    dispatch(Thunk_postevent(`email-${mode}`));
-    const state = getState();
-    const userId = state.user?.id || state.storage.tempUserId;
-    const result = await load(dispatch, "Logging in", () => {
-      return mode === "signup"
-        ? env.service.emailSignUp(email, password, userId)
-        : env.service.emailSignIn(email, password, userId);
-    });
-    if (result.type === "success") {
-      await load(dispatch, "Signing in", () => handleLogin(dispatch, result.response, env.service.client, userId));
-      dispatch(Thunk_sync2());
-      cb({}, getState());
-    } else if (result.type === "confirmation_sent") {
-      cb({ confirmationSent: true }, getState());
-    } else {
-      cb({ error: result.error, providers: result.providers }, getState());
-    }
-  };
-}
-
-export function Thunk_forgotPassword(email: string, cb: (result: IEmailAuthResult) => void): IThunk {
-  return async (dispatch, getState, env) => {
-    dispatch(Thunk_postevent("email-forgot-password"));
-    const result = await load(dispatch, "Sending email", () => env.service.forgotPassword(email));
-    cb(result);
-  };
-}
-
 export function Thunk_postevent(action: string, extra?: Record<string, string | number>): IThunk {
   return async (dispatch, getState, env) => {
     lg(action, extra, env.service, getState().user?.id || getState().storage.tempUserId);
-  };
-}
-
-export function Thunk_appleSignIn(cb?: (state: IState) => void): IThunk {
-  return async (dispatch, getState, env) => {
-    dispatch(Thunk_postevent("apple-sign-in"));
-    let id_token: string | undefined;
-    let code: string | undefined;
-    if (Platform.OS !== "web") {
-      const signInResult = await SignIn_apple();
-      if (signInResult == null) {
-        if (cb) {
-          cb(getState());
-        }
-        return;
-      }
-      id_token = signInResult.idToken;
-      code = signInResult.code ?? "";
-    } else if (SendMessage_isIos()) {
-      const result = await SendMessage_toIosWithResult<{ id_token: string; code: string } | { error: string }>({
-        type: "signInWithApple",
-      });
-      if (!result) {
-        return;
-      }
-      if ("error" in result) {
-        Dialog_alert(result.error);
-        return;
-      } else {
-        ({ id_token, code } = result);
-      }
-    } else {
-      if (!window.AppleID?.auth) {
-        Dialog_alert("Apple Sign In is not available");
-        if (cb) {
-          cb(getState());
-        }
-        return;
-      }
-      const response = await window.AppleID.auth.signIn();
-      ({ id_token, code } = response.authorization);
-    }
-    if (id_token != null) {
-      const state = getState();
-      const userId = state.user?.id || state.storage.tempUserId;
-      const result = await load(dispatch, "Logging in", async () =>
-        env.service.appleSignIn(code ?? "", id_token!, userId)
-      );
-      await load(dispatch, "Signing in", () => handleLogin(dispatch, result, env.service.client, userId));
-      if (cb) {
-        cb(getState());
-      }
-      dispatch(Thunk_sync2());
-    } else {
-      if (cb) {
-        cb(getState());
-      }
-    }
   };
 }
 
@@ -354,38 +189,18 @@ export function Thunk_verifySubscriptionKey(): IThunk {
 }
 
 export function Thunk_logOut(cb?: () => void): IThunk {
-  return async (dispatch, getState, env) => {
-    dispatch(Thunk_postevent("log-out"));
+  return async (dispatch, getState) => {
+    // Kept as the local-reset primitive: Thunk_createAccount and Thunk_switchAccount both drive
+    // themselves through it and depend on cb firing. There is no remote session to end.
     if (getState().user?.id) {
-      const isDebugAccount = AdminDebug_isDebugAccountId(getState().storage.tempUserId);
-      await env.service.signout();
       dispatch({ type: "Logout" });
       updateState(dispatch, [lb<IState>().p("lastSyncedStorage").record(undefined)], "Clear last sync on logout");
-      // A debug sandbox borrows the device's native auth, so logging out of it must only drop the
-      // debug session - tearing down the keychain/Google/watch auth here would wipe the admin's own
-      // real persisted login.
-      if (!isDebugAccount) {
-        SendMessage_toIos({ type: "accountLogout" });
-        try {
-          await KeychainStore_clearAuthToken();
-        } catch (e) {
-          lg("ls-keychain-clear-auth-fail", { error: e instanceof Error ? e.message : String(e) });
-        }
-        await SignOut_google();
-        NativeWatchBridge_sendClearAuthToWatch();
-      }
+      SendMessage_toIos({ type: "accountLogout" });
+      NativeWatchBridge_sendClearAuthToWatch();
     }
     if (cb) {
       cb();
     }
-  };
-}
-
-export function Thunk_postDebug(): IThunk {
-  return async (dispatch, getState, env) => {
-    const state = getState();
-    const userid = state.user?.id || state.storage.tempUserId;
-    await load(dispatch, "Debug sync", async () => env.service.postDebug(userid, JSON.stringify(state), {}));
   };
 }
 
@@ -1213,20 +1028,6 @@ export function Thunk_reloadStorageFromDisk(): IThunk {
   };
 }
 
-export function Thunk_fetchStorage(storageId?: string): IThunk {
-  return async (dispatch, getState, env) => {
-    if (getState().errors.corruptedstorage == null) {
-      const result = await load(dispatch, "Loading from cloud", () => {
-        const state = getState();
-        const url = typeof window !== "undefined" ? UrlUtils_build(window.location.href) : undefined;
-        const userId = url != null ? url.searchParams.get("userid") : state.user?.id;
-        return env.service.getStorage(state.storage.tempUserId, userId || undefined, storageId, state.adminKey);
-      });
-      await handleLogin(dispatch, result, env.service.client, getState().user?.id || getState().storage.tempUserId);
-    }
-  };
-}
-
 export function Thunk_pushToEditProgram(dayData?: Required<IDayData>, key?: string): IThunk {
   return async (dispatch, getState) => {
     const state = getState();
@@ -1335,55 +1136,6 @@ export function Thunk_updateScreenParams<T extends IScreen>(params?: IScreenPara
   };
 }
 
-export function Thunk_maybeRequestReview(): IThunk {
-  return async (dispatch, getState) => {
-    try {
-      const history = getState().storage.history;
-      const state = getState();
-      const now = Date.now();
-      const reviewRequests = state.storage.reviewRequests;
-      const lastReviewRequest = reviewRequests[reviewRequests.length - 1];
-      if (
-        history.length > 10 &&
-        reviewRequests.length < 3 &&
-        (!lastReviewRequest || now - lastReviewRequest > 1000 * 60 * 60 * 24 * 32)
-      ) {
-        dispatch(Thunk_postevent("request-review"));
-        SendMessage_toIos({ type: "requestReview" });
-        SendMessage_toAndroid({ type: "requestReview" });
-        InAppReview_request();
-      }
-    } catch (error) {
-      const e = error as Error;
-      Rollbar.error(e);
-    }
-  };
-}
-
-export function Thunk_maybeRequestSignup(): IThunk {
-  return async (dispatch, getState) => {
-    try {
-      const history = getState().storage.history;
-      const state = getState();
-      const now = Date.now();
-      const signupRequests = state.storage.signupRequests;
-      const lastsignupRequest = signupRequests[signupRequests.length - 1];
-      if (
-        state.user?.id == null &&
-        history.length > 8 &&
-        signupRequests.length < 3 &&
-        (!lastsignupRequest || now - lastsignupRequest > 1000 * 60 * 60 * 24 * 14)
-      ) {
-        dispatch(Thunk_postevent("request-signup"));
-        updateState(dispatch, [lb<IState>().p("showSignupRequest").record(true)], "Show signup request");
-      }
-    } catch (error) {
-      const e = error as Error;
-      Rollbar.error(e);
-    }
-  };
-}
-
 export function Thunk_maybeShowOnloadModal(): IThunk {
   return async (dispatch, getState) => {
     try {
@@ -1394,7 +1146,7 @@ export function Thunk_maybeShowOnloadModal(): IThunk {
         dispatch(Thunk_maybeRequestHearAboutUs());
       }
     } catch (error) {
-      Rollbar.error(error as Error);
+      console.error(error);
     }
   };
 }
@@ -1407,7 +1159,7 @@ export function Thunk_maybeRequestHearAboutUs(): IThunk {
         updateState(dispatch, [lb<IState>().p("showHearAboutUs").record(true)], "Show hear-about-us");
       }
     } catch (error) {
-      Rollbar.error(error as Error);
+      console.error(error);
     }
   };
 }
@@ -1532,8 +1284,7 @@ export function Thunk_deleteProgress(id: number): IThunk {
 export function Thunk_fetchPrograms(): IThunk {
   return async (dispatch, getState, env) => {
     const result = await load(dispatch, "Loading programs", async () => {
-      const index = await env.service.programsIndex();
-      const details = await Promise.all(index.map((entry) => env.service.programDetail(entry.id)));
+      const { index, details } = await BuiltinPrograms_load(env.service);
       const programs = index.map((entry, i) => {
         const detail = details[i];
         const program: IProgram = {
@@ -1599,16 +1350,6 @@ export function Thunk_exportProgramToFile(program: IProgram): IThunk {
     dispatch(Thunk_postevent("export-program-to-file"));
     const state = getState();
     Program_exportProgramToFile(program, state.storage.settings, state.storage.version);
-  };
-}
-
-export function Thunk_exportProgramToLink(program: IProgram): IThunk {
-  return async (dispatch, getState, env) => {
-    dispatch(Thunk_postevent("export-program-to-link"));
-    const state = getState();
-    const link = await Program_exportProgramToLink(program, state.storage.settings, state.storage.version);
-    await ClipboardUtils_copy(link);
-    Dialog_alert("Link copied to clipboard:\n\n" + link);
   };
 }
 
@@ -1729,7 +1470,6 @@ export function Thunk_importHevyData(rawCsv: string): IThunk {
         Dialog_alert(e.message);
       } else {
         console.error(e);
-        Rollbar.error(e as Error);
         Dialog_alert("Failed to import history from Hevy.");
       }
     }
@@ -1779,52 +1519,14 @@ export function Thunk_applyImport(
   };
 }
 
-export function Thunk_importFromLink(link: string): IThunk {
-  return async (dispatch, getState, env) => {
-    dispatch(Thunk_postevent("import-from-link"));
-    const data = await ImportFromLink_importFromLink(link, env.service.client);
-    if (data.success) {
-      if (data.data.source) {
-        Storage_setAffiliate(dispatch, data.data.source, "program");
-      }
-      dispatch(Thunk_importProgram(data.data));
-    } else {
-      Dialog_alert(data.error.join("\n"));
-    }
-  };
-}
-
-export function Thunk_generateAndCopyLink(
-  editProgram: IProgram,
-  settings: ISettings,
-  cb: (link: string) => void
-): IThunk {
-  return async (dispatch, getState, env) => {
-    dispatch(Thunk_postevent("generate-and-copy-link"));
-    const link = await Program_exportProgramToLink(editProgram, settings, getLatestMigrationVersion());
-    try {
-      const state = getState();
-      const service = new Service(env.service.client);
-      const url = await service.postShortUrl(
-        link,
-        "p",
-        state.storage.settings.affiliateEnabled && state.user?.id ? state.user.id : undefined
-      );
-      ClipboardUtils_copy(url);
-      cb(url);
-    } catch (error) {
-      const e = error as Error;
-      Rollbar.error(e);
-      ClipboardUtils_copy(link);
-      cb(link);
-    }
-  };
+export interface IImportLinkData {
+  decoded: string;
 }
 
 export function Thunk_importProgram(importLinkData: IImportLinkData): IThunk {
   return async (dispatch, getState, env) => {
     dispatch(Thunk_postevent("import-program-from-link"));
-    const { decoded: maybeProgram, source, userid } = importLinkData;
+    const { decoded: maybeProgram } = importLinkData;
     const state = getState();
     const result = await ImportExporter_getExportedProgram(env.service.client, maybeProgram, state.storage.settings);
     if (result.success) {
@@ -1836,13 +1538,11 @@ export function Thunk_importProgram(importLinkData: IImportLinkData): IThunk {
         customExercises,
         (_, v) => v != null && !existingCustomExerciseNames.has(v.name)
       );
-      if (source) {
-        program.source = source;
-      }
-      if (userid) {
-        program.authorid = userid;
-      }
       const newProgram: IProgram = { ...ObjectUtils_clone(program), clonedAt: Date.now() };
+      // Attribution ids ride along inside shared program payloads and nothing in this build reads
+      // them back, so they are stripped rather than re-emitted in every subsequent export.
+      delete newProgram.source;
+      delete newProgram.authorid;
       if (!(await Dialog_confirm(`Do you want to import program ${newProgram.name}?`))) {
         return;
       }
@@ -1918,25 +1618,6 @@ export function Thunk_deleteAccount(id: string, cb?: () => void): IThunk {
 export function Thunk_fetchAccounts(cb: (accounts: IAccount[]) => void): IThunk {
   return async (dispatch, getState, env) => {
     cb(await Account_getAll(env.persistence));
-  };
-}
-
-export function Thunk_deleteAccountRemote(cb?: (result: boolean) => void): IThunk {
-  return async (dispatch, getState, env) => {
-    await load(dispatch, "Delete cloud account", () => {
-      return new Promise(async (resolve) => {
-        dispatch(Thunk_postevent("delete-remove-account"));
-        const result = await env.service.deleteAccount();
-        dispatch(
-          Thunk_logOut(() => {
-            if (cb) {
-              cb(result);
-              resolve(result);
-            }
-          })
-        );
-      });
-    });
   };
 }
 
@@ -2045,44 +1726,6 @@ export function Thunk_adminEnableServerSync(adminKey: string): IThunk {
       "Debug: enable server sync"
     );
     dispatch(Thunk_sync2({ force: true, log: true }));
-  };
-}
-
-export function Thunk_debugTestLogin(
-  apiKey?: string,
-  cb?: (result: { userId: string; email: string; apiKeyBound: boolean } | { error: string }) => void
-): IThunk {
-  return async (dispatch, getState, env) => {
-    try {
-      const userId = `test_${UidFactory_generateUid(8)}`;
-      const email = `${userId}@test.liftosaur.com`;
-      const result = await env.service.googleSignIn(email, userId, { forcedUserEmail: email });
-      if (result.email == null) {
-        cb?.({ error: "Sign in failed - forceuseremail only works against a local dev server" });
-        return;
-      }
-      // Setup before handleLogin so a failure (e.g. non-local backend without the dev route)
-      // doesn't leave the app committed to a half-provisioned account. The signin above already
-      // replaced the session cookie though, so on failure also sign out rather than keep
-      // HTTP-layer auth pointing at the throwaway account.
-      let setup: { apiKeyBound: boolean; key: string };
-      try {
-        setup = await env.service.postSetupTestAccount(apiKey, result.session);
-      } catch (e) {
-        await env.service.signout().catch(() => undefined);
-        throw e;
-      }
-      await handleLogin(dispatch, result, env.service.client, getState().user?.id || getState().storage.tempUserId);
-      updateState(
-        dispatch,
-        [lb<IState>().p("storage").p("subscription").p("key").record(setup.key)],
-        "Set test account subscription key"
-      );
-      dispatch(Thunk_sync2());
-      cb?.({ userId: result.user_id, email: result.email, apiKeyBound: setup.apiKeyBound });
-    } catch (e) {
-      cb?.({ error: e instanceof Error ? e.message : String(e) });
-    }
   };
 }
 
@@ -2357,10 +2000,7 @@ function _load<T>(
           `Failed loading`
         );
         if (type === "Logging in") {
-          Rollbar.error("Error while logging in", {
-            error: e instanceof Error ? e.message : String(e),
-          });
-          Rollbar.error(e);
+          console.error("Error while logging in", e);
         }
         reject(e);
       } else {
@@ -2369,88 +2009,6 @@ function _load<T>(
         }, 1000);
       }
     });
-}
-
-async function handleLogin(
-  dispatch: IDispatch,
-  result: IGetStorageResponse,
-  client: Window["fetch"],
-  oldUserId?: string
-): Promise<void> {
-  try {
-    if (result.email != null) {
-      dispatch(Thunk_postevent("login"));
-      Rollbar.configure(RollbarUtils_config({ person: { email: result.email, id: result.user_id } }));
-      let storage: IStorage;
-      const storageResult = Storage_get(result.storage, true);
-      const service = new Service(client);
-      if (storageResult.success) {
-        storage = storageResult.data;
-      } else {
-        storage = result.storage;
-        const userid = result.user_id || result.storage.tempUserId || `missing-${UidFactory_generateUid(8)}`;
-        await service.postDebug(userid, JSON.stringify(result.storage), { local: "false" });
-      }
-      storage.tempUserId = result.user_id;
-      storage.email = result.email;
-      if (result.is_new_user) {
-        Analytics_trackSignUp();
-        if (oldUserId) {
-          try {
-            await service.postDebug(oldUserId, JSON.stringify(window.state || {}), {
-              new_userid: result.user_id,
-              email: result.email,
-            });
-          } catch (e) {
-            console.error("Failed to upload debug data for old user", e);
-          }
-        }
-      }
-      if (oldUserId === result.user_id) {
-        dispatch(Thunk_postevent("login-same-user"));
-        updateState(dispatch, [lb<IState>().p("lastSyncedStorage").record(storage)], "Set last synced on login");
-        dispatch({ type: "Login", email: result.email, userId: result.user_id });
-        if (storage.subscription.key !== result.key) {
-          updateState(
-            dispatch,
-            [lb<IState>().p("storage").p("subscription").p("key").record(result.key)],
-            "Set subscription key from login"
-          );
-        }
-      } else {
-        dispatch(Thunk_postevent("login-different-user"));
-        storage.subscription.key = result.key;
-        const newState = await getInitialState(client, { storage, deviceId: await DeviceId_get() });
-        newState.lastSyncedStorage = ObjectUtils_clone(newState.storage);
-        newState.user = { id: result.user_id, email: result.email };
-        dispatch({ type: "ReplaceState", state: newState });
-      }
-      dispatch(Thunk_fetchInitial());
-      SendMessage_toIos({ type: "authChanged", userId: result.user_id });
-      if (result.session) {
-        const auth: IAuthToken = {
-          token: result.session,
-          expiresAt: Math.floor(Date.now() / 1000) + 10 * 365 * 24 * 60 * 60,
-          userId: result.user_id,
-        };
-        try {
-          await KeychainStore_setAuthToken(auth);
-        } catch (e) {
-          lg("ls-keychain-set-auth-fail", { error: e instanceof Error ? e.message : String(e) });
-        }
-        NativeWatchBridge_sendAuthToWatch(auth);
-      }
-    } else if (result.key) {
-      updateState(
-        dispatch,
-        [lb<IState>().p("storage").p("subscription").p("key").record(result.key)],
-        "Set subscription free user key"
-      );
-    }
-  } catch (error) {
-    console.error(error);
-    throw error;
-  }
 }
 
 interface IIapSubscribeArgs {
@@ -2595,13 +2153,6 @@ export function Thunk_iapHandlePurchase(purchase: IIapPurchase): IThunk {
             console.warn("IAP getProductPrice failed", e);
           }
         }
-        Analytics_trackPurchase({
-          productId: purchase.productId,
-          price: price ?? 0,
-          currency: currency || "USD",
-          transactionId: purchase.transactionId ?? purchase.id,
-          transactionDate: purchase.transactionDate,
-        });
       }
     } finally {
       try {

@@ -6,7 +6,6 @@ import { Dialog_alert } from "../utils/dialog";
 import { Program_getProgram } from "../models/program";
 import { useThunkReducer } from "../utils/useThunkReducer";
 import {
-  Thunk_fetchStorage,
   Thunk_sync2,
   Thunk_postevent,
   Thunk_log,
@@ -20,13 +19,12 @@ import {
   Thunk_handleWatchStorageMerge,
   Thunk_reloadStorageFromDisk,
   Thunk_fetchInitial,
-  Thunk_debugTestLogin,
 } from "../ducks/thunks";
 import { Service } from "../api/service";
 import { IAudioInterface } from "../lib/audioInterface";
 import { Persistence } from "../utils/persistence";
 import { Progress_getCurrentProgress, Progress_lbProgress } from "../models/progress";
-import { IAttributionData, IEnv, IState, updateState } from "../models/state";
+import { IEnv, IState, updateState } from "../models/state";
 import { Notification } from "./notification";
 import { Toast } from "./toast";
 import { useOnloadModals } from "../navigation/useOnloadModals";
@@ -36,12 +34,10 @@ import {
 } from "../utils/subscriptions";
 import { lb } from "lens-shmens";
 import { RestTimer } from "./restTimer";
-import { ImportExporter_handleUniversalLink } from "../lib/importexporter";
 import { SendMessage_toAndroid, SendMessage_toIos, SendMessage_print } from "../utils/sendMessage";
 import { UrlUtils_build } from "../utils/url";
 import { AsyncQueue } from "../utils/asyncQueue";
 import { useLoopCatcher } from "../utils/useLoopCatcher";
-import RB from "rollbar";
 import { exceptionIgnores } from "../utils/rollbar";
 
 // typeof-guarded: Metro/webpack define __DEV__, but this module also runs under node (tests).
@@ -63,7 +59,6 @@ import { ClickTrackingContext } from "../utils/clickTracking";
 import { AppNavigator } from "../navigation/AppNavigator";
 import type { IScreen } from "../models/screen";
 
-declare let Rollbar: RB;
 declare let __COMMIT_HASH__: string;
 
 interface IProps {
@@ -124,16 +119,6 @@ export function AppView(props: IProps): JSX.Element | null {
     return ScreenRemovalCleanup_subscribe(dispatch);
   }, []);
 
-  useEffect(() => {
-    if (typeof __DEV__ !== "undefined" && __DEV__) {
-      // setTimeout so a CDP-eval caller returns before the heavy login work saturates the JS
-      // thread — evaluating it inline can segfault Hermes' debugger VM
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      (globalThis as any).debugLogin = (apiKey?: string) =>
-        new Promise((resolve) => setTimeout(() => dispatch(Thunk_debugTestLogin(apiKey, resolve)), 0));
-    }
-  }, []);
-
   useAppliedTextSize(state.storage.settings);
 
   useLoopCatcher();
@@ -153,17 +138,6 @@ export function AppView(props: IProps): JSX.Element | null {
     }
     prevShowCorruptedState.current = showCorruptedState;
   }, [isNavReady, showCorruptedState]);
-
-  const prevShowSignupRequest = useRef(false);
-  useEffect(() => {
-    if (!isNavReady) {
-      return;
-    }
-    if (state.showSignupRequest && !prevShowSignupRequest.current) {
-      navigateToModal("signupRequestModal");
-    }
-    prevShowSignupRequest.current = !!state.showSignupRequest;
-  }, [isNavReady, state.showSignupRequest]);
 
   useEffect(() => {
     if (!isNavReady) {
@@ -196,15 +170,7 @@ export function AppView(props: IProps): JSX.Element | null {
   };
 
   useEffect(() => {
-    const url =
-      typeof window !== "undefined" ? UrlUtils_build(window.location.href, "https://liftosaur.com") : undefined;
-    const urlUserId = url != null ? url.searchParams.get("userid") || undefined : undefined;
-    if (state.adminKey != null && urlUserId != null) {
-      const storageId = url != null ? url.searchParams.get("storageid") || undefined : undefined;
-      dispatch(Thunk_fetchStorage(storageId));
-    } else {
-      dispatch(Thunk_sync2({ force: true }));
-    }
+    dispatch(Thunk_sync2({ force: true }));
     window.addEventListener("click", (e) => {
       let button: HTMLElement | undefined;
       let el: HTMLElement | undefined = e.target as HTMLElement;
@@ -260,20 +226,9 @@ export function AppView(props: IProps): JSX.Element | null {
           [lb<IState>().p("prices").record(newPrices), lb<IState>().p("offers").record(newOffers)],
           "Update prices for products"
         );
-      } else if (event.data?.type === "universalLink") {
-        ImportExporter_handleUniversalLink(dispatch, event.data.link, client);
       } else if (event.data?.type === "goBack") {
         dispatch(Thunk_postevent("go-back"));
         dispatch(Thunk_pullScreen());
-      } else if (event.data?.type === "attribution") {
-        if (event.data?.data != null && !event.data?.data.isOrganic) {
-          const data = event.data?.data as IAttributionData;
-          const referrer = `${data.mediaSource}_${data.campaign}`;
-          if (state.storage.referrer !== referrer) {
-            dispatch(Thunk_postevent("set-referrer", { referrer }));
-            updateState(dispatch, [lb<IState>().p("storage").p("referrer").record(referrer)], "Set Referrer");
-          }
-        }
       } else if (event.data?.type === "requestedReview") {
         dispatch(Thunk_postevent("requested-review"));
         updateState(
@@ -355,42 +310,18 @@ export function AppView(props: IProps): JSX.Element | null {
       console.log("Error", error);
       const message = error instanceof Error ? error.message : error;
       if (message != null) {
-        console.log("Error Message", message);
-        Rollbar.error(error, (_err, data) => {
-          const uuid = data?.result?.uuid;
-          if (exceptionIgnores.every((ignore) => !message.includes(ignore))) {
-            service.postEvent({
-              type: "error",
-              commithash: __COMMIT_HASH__,
-              userId: userId,
-              timestamp: Date.now(),
-              message: typeof error === "string" ? error : error?.error?.message || "",
-              stack: typeof error === "string" ? "" : error?.error?.stack || "",
-              rollbar_id: uuid || "",
-            });
-          }
-        });
+        if (exceptionIgnores.every((ignore) => !message.includes(ignore))) {
+          console.error("Uncaught error", error);
+        }
       }
     };
     const onunhandledexception = (event: PromiseRejectionEvent): void => {
       const reason = event.reason;
       const message = typeof reason === "string" ? reason : reason.message;
       if (message != null) {
-        console.log("Exception Message", message);
-        Rollbar.error(reason, (_err, data) => {
-          const uuid = data?.result?.uuid;
-          if (exceptionIgnores.every((ignore) => !message.includes(ignore))) {
-            service.postEvent({
-              type: "error",
-              userId: userId,
-              timestamp: Date.now(),
-              commithash: __COMMIT_HASH__,
-              message: message || "",
-              stack: reason.stack || "",
-              rollbar_id: uuid || "",
-            });
-          }
-        });
+        if (exceptionIgnores.every((ignore) => !message.includes(ignore))) {
+          console.error("Unhandled rejection", reason);
+        }
       }
     };
     if (typeof window !== "undefined") {

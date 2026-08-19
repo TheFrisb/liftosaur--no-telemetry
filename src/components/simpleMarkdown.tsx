@@ -5,7 +5,6 @@ import MarkdownIt from "markdown-it";
 import type Token from "markdown-it/lib/token.mjs";
 import { Link } from "./link";
 import { InternalLink } from "../internalLink";
-import { IconDiscord } from "./icons/iconDiscord";
 import { IconDoc } from "./icons/iconDoc";
 import { IconSwap } from "./icons/iconSwap";
 import { IconHelp } from "./icons/iconHelp";
@@ -13,7 +12,7 @@ import { PlannerCodeBlock } from "../pages/planner/components/plannerCodeBlock";
 
 const md = new MarkdownIt({ html: false, linkify: true });
 
-const ICON_RE = /::icon-(discord|doc|swap|help)::/g;
+const ICON_RE = /::icon-(doc|swap|help)::/g;
 
 interface IProps {
   value: string;
@@ -223,8 +222,6 @@ function renderIcon(name: string, key: string): JSX.Element {
   const size = 14;
   const className = "inline-block";
   switch (name) {
-    case "discord":
-      return <IconDiscord key={key} size={size} className={className} />;
     case "doc":
       return <IconDoc key={key} width={size} height={size} className={className} />;
     case "swap":

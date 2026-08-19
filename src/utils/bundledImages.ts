@@ -8,3 +8,7 @@ export function BundledImages_resolve(path: string): ImageSourcePropType {
 export function BundledImages_svgXml(_path: string): string | undefined {
   return undefined;
 }
+
+export function BundledImages_exerciseSource(_path: string): ImageSourcePropType | undefined {
+  return undefined;
+}

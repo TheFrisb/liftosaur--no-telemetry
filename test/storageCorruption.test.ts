@@ -91,11 +91,9 @@ describe("storage corruption", () => {
     expect(initialState.storage.tempUserId).to.be.a("string");
   });
 
-  it("recovers from corrupted local storage via server fallback (no modal)", async () => {
+  it("falls back to a fresh default storage instead of asking a server", async () => {
     const local = corruptedStorage();
     const serverValid = { ...Storage_getDefault(), email: "admin@example.com" };
-    // The server lookup uses the local storage's tempUserId; sync it to the valid storage's id
-    // so the dynamo lookup succeeds.
     serverValid.tempUserId = String(local.tempUserId);
 
     const initialState = await buildInitialStateForCorruption({
@@ -104,8 +102,13 @@ describe("storage corruption", () => {
       serverUserId: String(local.tempUserId),
     });
 
-    expect(initialState.errors.corruptedstorage).to.equal(undefined);
-    expect(initialState.storage.tempUserId).to.equal(String(local.tempUserId));
+    // This build has no server to recover from, so even a valid remote copy is ignored: the modal
+    // is flagged and a fresh default storage is used, rather than awaiting a network call that
+    // offline would never resolve.
+    expect(initialState.errors.corruptedstorage).to.not.equal(undefined);
+    expect(initialState.errors.corruptedstorage?.local).to.equal(true);
+    expect(initialState.errors.corruptedstorage?.backup).to.equal(false);
+    expect(initialState.storage.tempUserId).to.not.equal(String(local.tempUserId));
   });
 
   it("flags the corrupted-storage modal when both local and server storage are corrupted", async () => {
@@ -137,7 +140,7 @@ describe("storage corruption", () => {
     expect(initialState.errors.corruptedstorage?.local).to.equal(true);
   });
 
-  it("backs up the corrupted blob to the server before showing the modal", async () => {
+  it("does not upload the corrupted blob anywhere", async () => {
     const local = corruptedStorage();
     const log = new MockLogUtil();
     const fetchLogs: IMockFetchLog[] = [];
@@ -153,14 +156,11 @@ describe("storage corruption", () => {
     });
 
     expect(initialState.errors.corruptedstorage).to.not.equal(undefined);
-    // The corrupted-state path uploads a backup via service.postDebug before flipping the modal flag.
-    const debugCalls = mockFetch.logs.filter((l) => l.request.url.includes("/api/debug"));
-    expect(debugCalls.length).to.be.greaterThan(0);
-    const debugBody = debugCalls[0].request.body as { id?: string; data?: string };
-    // The corrupted tempUserId is a number (42); it is forwarded to /api/debug verbatim,
-    // so the body's id mirrors the raw local value.
-    expect(debugBody.id).to.equal(local.tempUserId);
-    expect(debugBody.data).to.be.a("string");
+    expect(initialState.errors.corruptedstorage?.backup).to.equal(false);
+    // The corrupted storage document used to be POSTed to /api/debug before the modal was shown.
+    expect(mockFetch.logs.filter((l) => l.request.url.includes("/api/debug"))).to.eql([]);
+    // Nothing at all should leave the device on this path.
+    expect(mockFetch.logs).to.eql([]);
   });
 
   it("does NOT wipe the corrupted state from in-memory state.errors after boot", async () => {

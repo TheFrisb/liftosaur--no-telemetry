@@ -47,7 +47,6 @@ export function MainHtml(props: IProps): JSX.Element {
       isLoggedIn={!!isLoggedIn}
       client={client}
       url={"/"}
-      redditPixel={true}
     >
       <MainContent client={client} isLoggedIn={isLoggedIn} {...data} />
     </Page>

@@ -1,12 +1,7 @@
 import "../global.css";
 import React, { useMemo, useRef, useState, useEffect } from "react";
-import { ActivityIndicator, AppState, InteractionManager, Linking, NativeModules, Platform, View } from "react-native";
-import { Client as RollbarClient } from "rollbar-react-native";
-import RB from "rollbar";
-import { Analytics_initialize, Analytics_setUserId } from "./utils/analytics";
-import { RollbarUtils_config } from "./utils/rollbar";
-import { AppAttribution_get } from "./utils/appAttribution";
-import { Ota_init, Ota_activeBundleIdSync } from "./utils/ota";
+import { ActivityIndicator, AppState, InteractionManager, Platform, View } from "react-native";
+import { RollbarUtils_installInertGlobal } from "./utils/rollbar";
 import { RN_COMMIT_HASH, RN_FULL_COMMIT_HASH } from "./rnBuildInfo";
 import {
   localdomain,
@@ -17,23 +12,26 @@ import {
   localstreamingapiport,
 } from "./localdomain";
 
-declare let Rollbar: RB;
-
 declare let __HOST__: string;
 
 // Inject compile-time constants that are normally provided by webpack's DefinePlugin.
 // Metro doesn't have an equivalent, so we attach them to globalThis at module init.
-// Toggle the `useLocal` flag for local development vs production.
-// Dev hosts come from localdomain.js so each git worktree's native build targets
-// its own dev/api/streaming ports (see scripts/worktree-create.sh).
+// This build has no server, so the API hosts point at the RFC 2606 reserved TLD instead of
+// production: a code path that somehow bypassed OfflineClient_fetch would resolve nowhere rather
+// than reach liftosaur.com. They stay syntactically valid URLs because UrlUtils_build parses them.
+//
+// __HOST__ deliberately still points at the real site. It resolves the Terms/Privacy/Licenses links
+// and program pages, which open in a browser only on an explicit user tap -- that is a link, not
+// telemetry. It is also the fallback for unbundled images, which is now effectively unreachable
+// since every built-in exercise image ships in the APK.
 const useLocal = __DEV__;
 const nativeHost = useLocal ? `https://${localdomain}.liftosaur.com:${localport}` : "https://www.liftosaur.com";
 const nativeApiHost = useLocal
   ? `https://${localapidomain}.liftosaur.com:${localapiport}`
-  : "https://api3.liftosaur.com";
+  : "https://localhost.invalid";
 const nativeStreamingApiHost = useLocal
   ? `https://${localstreamingapidomain}.liftosaur.com:${localstreamingapiport}`
-  : "https://streaming-api.liftosaur.com";
+  : "https://localhost.invalid";
 
 const globalAny = globalThis as unknown as {
   __HOST__: string;
@@ -54,100 +52,7 @@ globalAny.__FULL_COMMIT_HASH__ = RN_FULL_COMMIT_HASH;
 globalAny.__BUNDLE_VERSION_IOS__ = 1;
 globalAny.__BUNDLE_VERSION_ANDROID__ = 1;
 
-interface IRollbarFrame {
-  filename?: string;
-}
-interface IRollbarPayload {
-  body?: {
-    trace?: { frames?: IRollbarFrame[] };
-    trace_chain?: { frames?: IRollbarFrame[] }[];
-  };
-}
-
-// Rollbar source-map matching: sourcemaps are uploaded as bundle/<updateId>-<platform>.js
-// (see scripts/uploadRnSourcemaps.sh). Rewrite any frame whose filename looks like our
-// JS bundle to that canonical URL. Falls back to "embedded" when no OTA bundle is active.
-const BUNDLE_FRAME_PATTERN = /main\.jsbundle|index\.android\.bundle|\/updates\/[^/]+\/[^/]+\/[^/]+\//;
-
-function rewriteRollbarFrames(payload: IRollbarPayload): void {
-  const updateId = Ota_activeBundleIdSync() ?? "embedded";
-  const canonical = `https://www.liftosaur.com/bundle/${updateId}-${Platform.OS}.js`;
-  const traces = [payload?.body?.trace, ...(payload?.body?.trace_chain ?? [])];
-  for (const trace of traces) {
-    const frames = trace?.frames;
-    if (!Array.isArray(frames)) {
-      continue;
-    }
-    for (const f of frames) {
-      if (typeof f?.filename !== "string") {
-        continue;
-      }
-      if (!BUNDLE_FRAME_PATTERN.test(f.filename)) {
-        continue;
-      }
-      f.filename = canonical;
-    }
-  }
-}
-
-// JS-reported items don't pass through the native Rollbar SDKs, so mirror the
-// client.ios/client.android fields those SDKs attach to native crash reports.
-// rollbar-react-native builds the same attributes natively for its
-// captureDeviceInfo option, but nests them under client.os — fetch them
-// directly and place them at the path native crashes use.
-function rollbarClientAttribution(): Record<string, unknown> {
-  let device: Record<string, unknown> = {};
-  try {
-    const native = (NativeModules as { RollbarReactNative?: { deviceAttributes?: () => string } }).RollbarReactNative;
-    const raw = native?.deviceAttributes?.();
-    device = raw ? (JSON.parse(raw) as Record<string, unknown>) : {};
-  } catch {
-    device = {};
-  }
-  if (Platform.OS === "ios") {
-    return { ios: device };
-  }
-  if (Platform.OS === "android") {
-    // deviceAttributes lacks version_code, which native crash reports do include
-    return { android: { ...device, version_code: AppAttribution_get().androidVersion } };
-  }
-  return {};
-}
-
-const rollbarClient = new RollbarClient({
-  accessToken: "f29180c0746c4922996ff41dfc2527d2",
-  captureUncaught: true,
-  captureUnhandledRejections: true,
-  payload: {
-    environment: Platform.OS === "ios" ? "ios-rn" : "android-rn",
-    client: {
-      javascript: {
-        source_map_enabled: true,
-        code_version: RN_FULL_COMMIT_HASH,
-        guess_uncaught_frames: true,
-      },
-      ...rollbarClientAttribution(),
-    },
-  },
-  transform: rewriteRollbarFrames,
-});
-
-const rollbarShim = {
-  error: (obj: unknown, extra?: unknown) => rollbarClient.error(obj as never, extra as never),
-  warning: (obj: unknown, extra?: unknown) => rollbarClient.warning(obj as never, extra as never),
-  warn: (obj: unknown, extra?: unknown) => rollbarClient.warning(obj as never, extra as never),
-  info: (obj: unknown, extra?: unknown) => rollbarClient.info(obj as never, extra as never),
-  debug: (obj: unknown, extra?: unknown) => rollbarClient.debug(obj as never, extra as never),
-  critical: (obj: unknown, extra?: unknown) => rollbarClient.critical(obj as never, extra as never),
-  log: (obj: unknown, extra?: unknown) => rollbarClient.log(obj as never, extra as never),
-  configure: (config: { payload?: { person?: { id?: string; email?: string; username?: string } } }) => {
-    const person = config?.payload?.person;
-    if (person?.id) {
-      rollbarClient.setPerson(person.id, person.username ?? null, person.email ?? null);
-    }
-  },
-};
-(globalThis as unknown as { Rollbar: unknown }).Rollbar = rollbarShim;
+RollbarUtils_installInertGlobal();
 
 if (__DEV__) {
   const formatTime = (): string => {
@@ -178,15 +83,12 @@ const transparentNavTheme = {
 };
 import { SafeAreaProvider, initialWindowMetrics } from "react-native-safe-area-context";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
-import { GoogleSignin } from "@react-native-google-signin/google-signin";
 import { reducerWrapper, defaultOnActions, getInitialState, getIdbKey, IAction } from "./ducks/reducer";
+import { OfflineClient_fetch } from "./utils/offlineClient";
+import { buildState } from "./models/state";
 import { useThunkReducer } from "./utils/useThunkReducer";
 import { Service } from "./api/service";
 import { AudioInterface } from "./lib/audioInterface";
-import {
-  Subscriptions_cleanupOutdatedAppleReceipts,
-  Subscriptions_cleanupOutdatedGooglePurchaseTokens,
-} from "./utils/subscriptions";
 import { Progress_getCurrentProgress, Progress_lbProgress } from "./models/progress";
 import { NativeTimerBridge_subscribeOnScheduled } from "./utils/nativeTimerBridge";
 import {
@@ -201,8 +103,6 @@ import {
   NativeWatchBridge_sendClearAuthToWatch,
 } from "./utils/nativeWatchBridge";
 import { KeychainStore_getAuthToken, KeychainStore_clearAuthToken } from "./utils/keychainStore";
-import { lg } from "./utils/posthog";
-import { EventManager_initTelemetry } from "./utils/eventManager";
 import { WatchStorageFilter_filterJson } from "./utils/watchStorageFilter";
 import { AdminDebug_isDebugAccountId } from "./models/adminDebug";
 import { lb } from "lens-shmens";
@@ -236,10 +136,8 @@ import { Toast } from "./components/toast";
 import { useOnloadModals } from "./navigation/useOnloadModals";
 import { SystemBars } from "react-native-edge-to-edge";
 import { activateKeepAwake, deactivateKeepAwake } from "@sayem314/react-native-keep-awake";
-import { ImportExporter_handleUniversalLink } from "./lib/importexporter";
 import {
   Thunk_fetchInitial,
-  Thunk_sync2,
   Thunk_syncHealthKit,
   Thunk_iapFetchProducts,
   Thunk_iapRestoreOnStartup,
@@ -252,8 +150,6 @@ import {
   Thunk_refreshLiveActivity,
   Thunk_handleWatchStorageMerge,
   Thunk_reloadStorageFromDisk,
-  Thunk_postevent,
-  Thunk_debugTestLogin,
 } from "./ducks/thunks";
 import { IapAdapter } from "./utils/iap";
 import { HealthAdapter } from "./utils/health";
@@ -269,17 +165,11 @@ import {
   PerfScorecard_setContextProvider,
 } from "./utils/perfScorecard";
 
-GoogleSignin.configure({
-  webClientId: "944666871420-p8kv124sgte8o0p6ev2ah6npudsl7e4f.apps.googleusercontent.com",
-  iosClientId: "944666871420-of5rtcpja10vsp2jbe5m6amob7u5qvjq.apps.googleusercontent.com",
-  offlineAccess: false,
-});
-
 function AppInner(props: { initialState: IState; persistence: Persistence }): React.JSX.Element {
   const persistence = props.persistence;
   const env = useMemo<IEnv>(
     () => ({
-      service: new Service(fetch),
+      service: new Service(OfflineClient_fetch),
       audio: new AudioInterface(),
       queue: new AsyncQueue(),
       persistence,
@@ -302,26 +192,14 @@ function AppInner(props: { initialState: IState; persistence: Persistence }): Re
   const lastScreenNameRef = useRef<string | undefined>(undefined);
 
   useEffect(() => {
-    dispatch(Thunk_sync2({ force: true }));
+    // Health Connect is device-local, so it stays. There is nothing to sync and no receipts to
+    // reconcile with a server.
     dispatch(Thunk_fetchInitial());
     dispatch(Thunk_syncHealthKit());
-    const userId = stateRef.current.user?.id || stateRef.current.storage.tempUserId;
-    Subscriptions_cleanupOutdatedAppleReceipts(dispatch, userId, service, stateRef.current.storage.subscription);
-    Subscriptions_cleanupOutdatedGooglePurchaseTokens(dispatch, userId, service, stateRef.current.storage.subscription);
   }, []);
 
   useEffect(() => {
     return ScreenRemovalCleanup_subscribe(dispatch);
-  }, []);
-
-  useEffect(() => {
-    if (__DEV__) {
-      // setTimeout so a CDP-eval caller returns before the heavy login work saturates the JS
-      // thread — evaluating it inline can segfault Hermes' debugger VM
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      (globalThis as any).debugLogin = (apiKey?: string) =>
-        new Promise((resolve) => setTimeout(() => dispatch(Thunk_debugTestLogin(apiKey, resolve)), 0));
-    }
   }, []);
 
   useEffect(() => {
@@ -361,97 +239,9 @@ function AppInner(props: { initialState: IState; persistence: Persistence }): Re
   }, [state.storage.settings.alwaysOnDisplay]);
 
   useEffect(() => {
-    // A debug sandbox must not register the target-derived id with native analytics/attribution.
-    if (AdminDebug_isDebugAccountId(stateRef.current.storage.tempUserId)) {
-      return undefined;
-    }
-    return Analytics_initialize({
-      userId: stateRef.current.user?.id ?? stateRef.current.storage.tempUserId,
-      onAttribution: (data) => {
-        if (data.isOrganic) {
-          return;
-        }
-        const referrer = `${data.mediaSource}_${data.campaign}`;
-        if (stateRef.current.storage.referrer === referrer) {
-          return;
-        }
-        updateState(dispatch, [lb<IState>().p("storage").p("referrer").record(referrer)], "Set Referrer");
-      },
-      onLandingPage: (landingPage) => {
-        if (stateRef.current.storage.landingPage) {
-          return;
-        }
-        updateState(dispatch, [lb<IState>().p("storage").p("landingPage").record(landingPage)], "Set Landing Page");
-      },
-    });
-  }, [dispatch]);
-
-  // In a debug sandbox keep all native identity (AppsFlyer, Rollbar person, EventManager telemetry)
-  // anonymous - the target-derived id must never leave the device. The `if (!personId) return`
-  // guards in the effects below then skip every identity-emitting path.
-  const isDebugSandbox = AdminDebug_isDebugAccountId(state.storage.tempUserId);
-  const personId = isDebugSandbox ? undefined : (state.user?.id ?? state.storage.tempUserId);
-  const personEmail = state.user && !isDebugSandbox ? state.storage.email : undefined;
-  useEffect(() => {
-    if (!personId) {
-      return;
-    }
-    Analytics_setUserId(personId);
-    Rollbar.configure(RollbarUtils_config({ person: { id: personId, email: personEmail } }));
-  }, [personId, personEmail]);
-
-  useEffect(() => {
-    // EventManager_initTelemetry is one-shot, so the callback must resolve identity from current
-    // state at event time rather than closing over personId - otherwise a session that later enters
-    // a debug sandbox keeps emitting telemetry under the stale (admin) identity.
-    EventManager_initTelemetry((event) => {
-      const current = stateRef.current;
-      if (AdminDebug_isDebugAccountId(current.storage.tempUserId)) {
-        return;
-      }
-      const currentPersonId = current.user?.id ?? current.storage.tempUserId;
-      if (!currentPersonId) {
-        return;
-      }
-      lg(event.name, event.extra, undefined, currentPersonId, event.timestamp);
-    });
-  }, []);
-
-  useEffect(() => {
-    const handleLink = (url: string | null): void => {
-      if (!url) {
-        return;
-      }
-      let parsed: URL;
-      try {
-        parsed = new URL(url);
-      } catch {
-        return;
-      }
-      const isLiftosaurHost = parsed.host === "liftosaur.com" || parsed.host === "www.liftosaur.com";
-      if (!isLiftosaurHost) {
-        return;
-      }
-      const isImportPath =
-        (parsed.pathname === "/program" && parsed.searchParams.has("data")) || parsed.pathname.startsWith("/p/");
-      if (!isImportPath) {
-        return;
-      }
-      ImportExporter_handleUniversalLink(dispatch, url, fetch).catch(() => undefined);
-    };
-    Linking.getInitialURL()
-      .then(handleLink)
-      .catch(() => undefined);
-    const sub = Linking.addEventListener("url", ({ url }) => handleLink(url));
-    return () => sub.remove();
-  }, [dispatch]);
-
-  useEffect(() => {
     const sub = AppState.addEventListener("change", (next) => {
       if (next === "active") {
-        dispatch(Thunk_postevent("wake"));
         env.queue.clearStaleOperations();
-        dispatch(Thunk_sync2({ force: true }));
         dispatch(Thunk_syncHealthKit());
         // JS is suspended while backgrounded, so a set timer can overrun its target unprocessed. On wake,
         // catch the model up (auto-complete the timed set, backdating the rest it starts), then re-push the
@@ -459,7 +249,6 @@ function AppInner(props: { initialState: IState; persistence: Persistence }): Re
         dispatch(Thunk_checkSetTimer());
         dispatch(Thunk_refreshLiveActivity());
       } else if (next === "background") {
-        dispatch(Thunk_postevent("sleep"));
         env.queue.abortAll();
         PerfFrameSampler_flush();
         PerfScorecard_flush();
@@ -556,13 +345,7 @@ function AppInner(props: { initialState: IState; persistence: Persistence }): Re
               NativeWatchBridge_sendAuthToWatch(auth);
             } else {
               if (auth && auth.token && auth.userId !== currentUserId) {
-                lg("ls-keychain-stale-on-request", {
-                  storedUserId: auth.userId || "",
-                  currentUserId: currentUserId || "",
-                });
-                KeychainStore_clearAuthToken().catch((e) =>
-                  lg("ls-keychain-clear-stale-fail", { error: e instanceof Error ? e.message : String(e) })
-                );
+                KeychainStore_clearAuthToken().catch((e) => console.warn("Keychain clear failed", e));
                 NativeWatchBridge_sendClearAuthToWatch();
               } else {
                 NativeWatchBridge_sendNoAuthToWatch();
@@ -570,7 +353,7 @@ function AppInner(props: { initialState: IState; persistence: Persistence }): Re
             }
           })
           .catch((e) => {
-            lg("ls-keychain-get-auth-fail", { error: e instanceof Error ? e.message : String(e) });
+            console.warn("Keychain read failed", e);
             NativeWatchBridge_sendNoAuthToWatch();
           });
       }
@@ -587,18 +370,12 @@ function AppInner(props: { initialState: IState; persistence: Persistence }): Re
         if (currentUserId && auth.userId === currentUserId) {
           NativeWatchBridge_sendAuthToWatch(auth);
         } else {
-          lg("ls-keychain-stale-on-startup", {
-            storedUserId: auth.userId || "",
-            currentUserId: currentUserId || "",
-          });
-          KeychainStore_clearAuthToken().catch((e) =>
-            lg("ls-keychain-clear-stale-fail", { error: e instanceof Error ? e.message : String(e) })
-          );
+          KeychainStore_clearAuthToken().catch((e) => console.warn("Keychain clear failed", e));
           NativeWatchBridge_sendClearAuthToWatch();
         }
       })
       .catch((e) => {
-        lg("ls-keychain-get-auth-fail-startup", { error: e instanceof Error ? e.message : String(e) });
+        console.warn("Keychain read failed on startup", e);
       });
   }, []);
 
@@ -758,7 +535,7 @@ export function App(): React.JSX.Element {
       const key = await getIdbKey();
       const localStorage = await persistence.load(key);
       const url = new URL(`${__HOST__}/app/`);
-      const state = await getInitialState(fetch, { localStorage, url });
+      const state = await getInitialState(OfflineClient_fetch, { localStorage, url });
       Settings_applyTheme(Settings_getTheme(state.storage.settings));
       TextSize_apply(TextSize_resolve(state.storage.settings));
       if (state.storage.history.length > 0) {
@@ -767,8 +544,11 @@ export function App(): React.JSX.Element {
       }
       setInitialState(state);
     }
-    load();
-    Ota_init();
+    load().catch((e) => {
+      // Never leave the app on the boot spinner: fall back to a fresh default state.
+      console.warn("Initial load failed", e);
+      setInitialState(buildState({}));
+    });
   }, []);
 
   if (!initialState) {

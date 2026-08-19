@@ -32,11 +32,7 @@ export function NavModalHelp(): JSX.Element {
           <Link className="text-sm" href="mailto:info@liftosaur.com">
             contact us
           </Link>
-          ! Or join our{" "}
-          <Link className="text-sm" href="https://discord.com/invite/AAh3cvdBRs">
-            Discord server
-          </Link>{" "}
-          and ask your question there.
+          .
         </Text>
         <View style={{ height: insets.bottom }} />
       </FormSheet>

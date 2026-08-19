@@ -1,4 +1,5 @@
 import { JSX, Fragment, ReactNode, useMemo, useState } from "react";
+import { BundledImages_resolve } from "../utils/bundledImages";
 import { View, Image, ScrollView, Pressable, Platform, LayoutAnimation } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text } from "./primitives/text";
@@ -15,7 +16,6 @@ import { Equipment_getCurrentGym, Equipment_getEquipmentData, Equipment_getEquip
 import { equipmentName } from "../models/exercise";
 import { ILensRecordingPayload, lb } from "lens-shmens";
 import { ObjectUtils_keys } from "../utils/object";
-import { ImagePreloader_uri } from "../utils/imagePreloader";
 import { Tailwind_colors, Tailwind_semantic } from "../utils/tailwindConfig";
 import { ILensDispatch } from "../utils/useLensReducer";
 import { navigateToModal } from "../navigation/navigationService";
@@ -65,7 +65,7 @@ export function ScreenSetupEquipment(props: IScreenSetupEquipmentProps): JSX.Ele
       <ScrollView className="flex-1" contentContainerClassName="px-4 pt-8 pb-4">
         <View className="items-center p-4">
           <Image
-            source={{ uri: ImagePreloader_uri("/images/dinoequipment.png") }}
+            source={BundledImages_resolve("/images/dinoequipment.png")}
             className="h-60"
             style={{ width: 240, height: 240 }}
             resizeMode="contain"
@@ -150,7 +150,7 @@ export function ScreenSetupEquipment(props: IScreenSetupEquipmentProps): JSX.Ele
             buttonSize="lg"
             data-testid="setup-equipment-skip"
             testID="setup-equipment-skip"
-            onClick={() => props.dispatch(Thunk_pushScreen("hearaboutus"))}
+            onClick={() => props.dispatch(Thunk_pushScreen("programselect"))}
           >
             Skip
           </Button>
@@ -210,7 +210,7 @@ export function ScreenSetupPlates(props: IScreenSetupPlatesProps): JSX.Element {
   children.push(
     <View key="image" className="items-center p-4">
       <Image
-        source={{ uri: ImagePreloader_uri("/images/dinoplates.png") }}
+        source={BundledImages_resolve("/images/dinoplates.png")}
         style={{ width: 220, height: 208 }}
         resizeMode="contain"
       />
@@ -314,7 +314,7 @@ export function ScreenSetupPlates(props: IScreenSetupPlatesProps): JSX.Element {
           name="setup-plates-continue"
           kind="purple"
           buttonSize="lg"
-          onClick={() => props.dispatch(Thunk_pushScreen("hearaboutus"))}
+          onClick={() => props.dispatch(Thunk_pushScreen("programselect"))}
           data-testid="setup-plates-continue"
           testID="setup-plates-continue"
         >

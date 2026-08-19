@@ -1,40 +1,21 @@
 package com.liftosaur.www.twa.eventreporter
 
-import com.facebook.react.bridge.Arguments
 import com.facebook.react.bridge.Promise
 import com.facebook.react.bridge.ReactApplicationContext
-import com.facebook.react.bridge.WritableMap
 import com.liftosaur.www.twa.BuildConfig
 import com.liftosaur.www.twa.specs.NativeLiftosaurEventReporterSpec
 
+// The module is kept registered and the spec kept intact on purpose: the JS side resolves it with
+// TurboModuleRegistry.getEnforcing at module import, so removing it would crash at boot rather than
+// at first use. getAppVersion is a real, non-telemetry caller. Everything else is inert.
 class LiftosaurEventReporterModule(reactContext: ReactApplicationContext) :
     NativeLiftosaurEventReporterSpec(reactContext) {
 
-    init {
-        EventReporterDispatcher.setModule(this)
-    }
-
     override fun getLastTerminationInfo(promise: Promise) {
-        val info = LastTerminationHolder.consume()
-        if (info == null) {
-            promise.resolve(null)
-            return
-        }
-        val map: WritableMap = Arguments.createMap().apply {
-            putString("reason", info.reason)
-            putDouble("timestamp", info.timestamp.toDouble())
-            putMap("extra", Arguments.createMap())
-        }
-        promise.resolve(map)
+        promise.resolve(null)
     }
 
     override fun flushPendingTelemetry(promise: Promise) {
-        EventReporterDispatcher.flushPending()
-        try {
-            ApplicationExitInfoReader.emitNewExits(reactApplicationContext)
-        } catch (e: Exception) {
-            // best-effort; never block JS on telemetry collection
-        }
         promise.resolve(null)
     }
 
@@ -43,15 +24,6 @@ class LiftosaurEventReporterModule(reactContext: ReactApplicationContext) :
     }
 
     override fun getDeviceModel(): String {
-        return android.os.Build.MODEL ?: ""
-    }
-
-    fun dispatchTelemetry(event: WritableMap) {
-        emitOnTelemetryEvent(event)
-    }
-
-    override fun invalidate() {
-        EventReporterDispatcher.setModule(null)
-        super.invalidate()
+        return ""
     }
 }

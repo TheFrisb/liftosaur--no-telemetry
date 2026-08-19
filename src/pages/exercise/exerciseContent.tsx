@@ -580,39 +580,32 @@ function DropdownMenu(props: {
   );
 }
 
+// Click-to-load, and youtube-nocookie.com: the old version injected YouTube's iframe_api on mount,
+// so merely opening an exercise page contacted Google before the visitor asked for the video.
 function YoutubePlayer(props: { video?: string }): JSX.Element {
-  const [player, setPlayer] = useState<YT.Player | undefined>(undefined);
-  useEffect(() => {
-    const tag = document.createElement("script");
-
-    tag.src = "https://www.youtube.com/iframe_api";
-    const firstScriptTag = document.getElementsByTagName("script")[0];
-    const parentNode = firstScriptTag.parentNode;
-    if (parentNode) {
-      parentNode.insertBefore(tag, firstScriptTag);
-    }
-
-    window.onYouTubeIframeAPIReady = () => {
-      const aPlayer = new window.YT.Player("exercise-youtube-player", {
-        height: "100%",
-        width: "100%",
-        events: {
-          onReady: () => {
-            setPlayer(aPlayer);
-          },
-        },
-      });
-    };
-  }, []);
-
-  useEffect(() => {
-    if (player) {
-      if (props.video) {
-        player.loadVideoById(props.video);
-      }
-      player.stopVideo();
-    }
-  }, [player, props.video]);
-
-  return <div id="exercise-youtube-player" className="w-full h-full" />;
+  const [isPlaying, setIsPlaying] = useState(false);
+  if (!props.video) {
+    return <div className="w-full h-full" />;
+  }
+  if (!isPlaying) {
+    return (
+      <button
+        className="flex items-center justify-center w-full h-full bg-black cursor-pointer"
+        onClick={() => setIsPlaying(true)}
+        aria-label="Load video from YouTube"
+      >
+        <span className="text-sm text-white">▶ Load video from YouTube</span>
+      </button>
+    );
+  }
+  return (
+    <iframe
+      id="exercise-youtube-player"
+      className="w-full h-full"
+      src={`https://www.youtube-nocookie.com/embed/${props.video}?autoplay=1`}
+      title="Exercise video"
+      allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture"
+      allowFullScreen
+    />
+  );
 }

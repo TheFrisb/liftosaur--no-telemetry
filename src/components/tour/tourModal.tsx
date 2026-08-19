@@ -1,4 +1,5 @@
 import { JSX, useEffect, useRef, useState } from "react";
+import { BundledImages_resolve } from "../../utils/bundledImages";
 import { View, Pressable, Image } from "react-native";
 import { TextRaw as Text } from "../primitives/text";
 import { SvgUri } from "react-native-svg";
@@ -8,7 +9,7 @@ import { Button } from "../button";
 import { IState, IStateTour } from "../../models/state";
 import { IconCloseCircleOutline } from "../icons/iconCloseCircleOutline";
 import { tourConfigs } from "./tourConfigs";
-import { ImagePreloader_preload, ImagePreloader_uri } from "../../utils/imagePreloader";
+import { ImagePreloader_preload } from "../../utils/imagePreloader";
 import { HostConfig_resolveUrl } from "../../utils/hostConfig";
 import { BundledImages_svgXml } from "../../utils/bundledImages";
 
@@ -39,7 +40,7 @@ function DinoImage({ filename, height }: { filename: string; height: number }): 
     }
     return <SvgUri uri={HostConfig_resolveUrl(path)} width={200} height={height} />;
   }
-  return <Image source={{ uri: ImagePreloader_uri(path) }} style={{ height, width: 200, resizeMode: "contain" }} />;
+  return <Image source={BundledImages_resolve(path)} style={{ height, width: 200, resizeMode: "contain" }} />;
 }
 
 export function TourModalContent(props: ITourModalProps): JSX.Element | null {

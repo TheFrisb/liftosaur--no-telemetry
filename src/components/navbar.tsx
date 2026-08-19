@@ -1,4 +1,4 @@
-import { JSX, ReactNode, useRef, useState } from "react";
+import { JSX, ReactNode } from "react";
 import { View, Pressable } from "react-native";
 import { Text } from "./primitives/text";
 import { Thunk_pullScreen } from "../ducks/thunks";
@@ -35,8 +35,6 @@ interface INavbarProps extends INavbarCenterProps {
 
 export const NavbarView = (props: INavbarProps): JSX.Element => {
   const trackClick = useTrackClick();
-  const [showDebug, setShowDebug] = useState(0);
-  const timerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const { loading } = props.navCommon;
   const showBackButton = props.showBack ?? false;
 
@@ -73,29 +71,7 @@ export const NavbarView = (props: INavbarProps): JSX.Element => {
             </View>
           ) : null}
         </View>
-        <NavbarCenterView
-          {...props}
-          onTitleClick={
-            props.onTitleClick ||
-            (() => {
-              if (timerRef.current != null) {
-                clearTimeout(timerRef.current);
-                timerRef.current = undefined;
-              }
-              const newCount = showDebug + 1;
-              setShowDebug(newCount);
-              if (newCount > 4) {
-                setShowDebug(0);
-                navigateToModal("debugModal");
-              }
-              timerRef.current = setTimeout(() => {
-                if (newCount <= 3) {
-                  setShowDebug(0);
-                }
-              }, 1000);
-            })
-          }
-        />
+        <NavbarCenterView {...props} onTitleClick={props.onTitleClick} />
         <View className="flex-row items-center justify-end" style={{ minWidth: numberOfButtons * 40 }}>
           {props.rightButtons}
           {(props.helpTourId || props.helpKey) && (

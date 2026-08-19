@@ -11,18 +11,13 @@ import {
 } from "../ducks/thunks";
 import { MenuItemEditable } from "./menuItemEditable";
 import { lb } from "lens-shmens";
-import { InternalLink } from "../internalLink";
 import { IUser } from "../models/user";
-import { ClipboardUtils_copy } from "../utils/clipboard";
-import { Share_generateProfileLink } from "../models/share";
 import { IImportSession, ILengthUnit, ISettings, IStats, ISubscription, IUnit } from "../types";
-import { WhatsNew_showWhatsNew } from "../models/whatsnewUtils";
 import { ImporterStorage } from "./importerStorage";
 import { ImporterProgram } from "./importerProgram";
 import { useNavOptions } from "../navigation/useNavOptions";
 import { GroupHeader } from "./groupHeader";
 import { StringUtils_truncate } from "../utils/string";
-import { IconDiscord } from "./icons/iconDiscord";
 import {
   SendMessage_isIos,
   SendMessage_iosAppVersion,
@@ -78,7 +73,6 @@ function openExternal(url: string): void {
 
 function ScreenSettingsInner(props: IProps): JSX.Element {
   usePerfRenderCount("ScreenSettings");
-  const [isCopied, setIsCopied] = useState<boolean>(false);
   const osFontScale = useOsFontScale();
   // This screen reads settings via `untrack`, so it doesn't re-render when `theme` changes.
   // Track the toggle locally so the switch reflects the tap instead of snapping back.
@@ -105,13 +99,9 @@ function ScreenSettingsInner(props: IProps): JSX.Element {
       <MenuItem
         name="Account"
         value={
-          props.user?.email == null ? (
-            <Text className="text-text-error">Not signed in</Text>
-          ) : props.user?.email === "noemail@example.com" ? (
-            "Signed In"
-          ) : (
-            StringUtils_truncate(props.user?.email || "", 30)
-          )
+          props.user?.email == null || props.user?.email === "noemail@example.com"
+            ? "Local account"
+            : StringUtils_truncate(props.user?.email || "", 30)
         }
         shouldShowRightArrow={true}
         onClick={() => props.dispatch(Thunk_pushScreen("account"))}
@@ -122,7 +112,7 @@ function ScreenSettingsInner(props: IProps): JSX.Element {
         value={props.settings.nickname || ""}
         nextLine={
           <View className="pb-1" style={{ marginTop: -8 }}>
-            <Text className="text-xs text-text-secondary">Used for profile page if you have an account</Text>
+            <Text className="text-xs text-text-secondary">Labels this account in the local account switcher</Text>
           </View>
         }
         onChange={(newValue) => {
@@ -135,61 +125,6 @@ function ScreenSettingsInner(props: IProps): JSX.Element {
           });
         }}
       />
-      {props.user && (
-        <MenuItemEditable
-          type="boolean"
-          name="Is Profile Page Public?"
-          value={props.settings.isPublicProfile ? "true" : "false"}
-          nextLine={
-            props.user?.id && props.settings.isPublicProfile ? (
-              <View className="pb-1" style={{ marginTop: -8 }}>
-                <View className="flex-row">
-                  <Pressable
-                    className="mr-auto"
-                    onPress={() => {
-                      const text = Share_generateProfileLink(props.user!.id);
-                      if (text != null) {
-                        ClipboardUtils_copy(text);
-                        setIsCopied(true);
-                      }
-                    }}
-                  >
-                    <Text className="text-xs underline text-text-link">Copy Link To Clipboard</Text>
-                  </Pressable>
-                  <View className="ml-4">
-                    <InternalLink
-                      name="public-profile-page"
-                      href={`/profile/${props.user.id}`}
-                      className="text-xs underline text-text-link"
-                    >
-                      Open Public Profile Page
-                    </InternalLink>
-                  </View>
-                </View>
-                {isCopied && <Text className="text-xs italic text-text-success">Copied!</Text>}
-              </View>
-            ) : undefined
-          }
-          onChange={(newValue) => {
-            if (props.user != null) {
-              props.dispatch({
-                type: "UpdateSettings",
-                lensRecording: lb<ISettings>()
-                  .p("isPublicProfile")
-                  .record(newValue === "true"),
-                desc: "Toggle public profile",
-              });
-            }
-          }}
-        />
-      )}
-
-      <MenuItem
-        name="API Keys"
-        shouldShowRightArrow={true}
-        onClick={() => props.dispatch(Thunk_pushScreen("apiKeys"))}
-      />
-
       <GroupHeader name="My Measurements" topPadding={true} />
       {currentBodyweight && (
         <MenuItem
@@ -532,23 +467,11 @@ function ScreenSettingsInner(props: IProps): JSX.Element {
       )}
 
       <GroupHeader name="Miscellaneous" topPadding={true} />
-      <MenuItem name="Changelog" onClick={() => WhatsNew_showWhatsNew(props.dispatch)} />
       <Pressable
         className="py-3 border-b border-border-neutral"
         onPress={() => openExternal("mailto:info@liftosaur.com")}
       >
         <Text className="text-base text-text-primary">Contact Us</Text>
-      </Pressable>
-      <Pressable
-        className="py-3 border-b border-border-neutral"
-        onPress={() => openExternal("https://discord.com/invite/AAh3cvdBRs")}
-      >
-        <View className="flex-row items-center">
-          <View className="pr-2">
-            <IconDiscord />
-          </View>
-          <Text className="text-base text-text-primary">Discord Server</Text>
-        </View>
       </Pressable>
       <Pressable
         className="py-3 border-b border-border-neutral"

@@ -1,5 +1,5 @@
 import { JSX, useEffect, useState } from "react";
-import { View, Pressable, Platform, AppState } from "react-native";
+import { View, Pressable } from "react-native";
 import { Text } from "./primitives/text";
 import { IDispatch } from "../ducks/types";
 import {
@@ -7,9 +7,6 @@ import {
   Thunk_switchAccount,
   Thunk_deleteAccount,
   Thunk_createAccount,
-  Thunk_pushScreen,
-  Thunk_openManageSubscriptions,
-  Thunk_iapRefreshActiveSubscriptions,
   Thunk_fetchAccounts,
 } from "../ducks/thunks";
 import { INavCommon } from "../models/state";
@@ -24,11 +21,8 @@ import { IconDoc } from "./icons/iconDoc";
 import { IconDumbbell } from "./icons/iconDumbbell";
 import { LinkButton } from "./linkButton";
 import { IconTrash } from "./icons/iconTrash";
-import { IconSpinner } from "./icons/iconSpinner";
 import { Dialog_confirm, Dialog_prompt } from "../utils/dialog";
 import { IIapActiveSubscription } from "../utils/iapAdapter";
-import { SubscriptionPlan_derive, ISubscriptionPlanKind, IDerivedSubscriptionPlan } from "../utils/subscriptionPlan";
-import { DateUtils_format } from "../utils/date";
 
 declare let __HOST__: string;
 
@@ -71,34 +65,7 @@ export function ScreenAccount(props: IProps): JSX.Element {
     refetchAccounts();
   }, [currentAccountId]);
 
-  useEffect(() => {
-    props.dispatch(Thunk_iapRefreshActiveSubscriptions());
-    // Re-check on foreground so a cancel/change made in the system subscription manager (App Store /
-    // Google Play) — e.g. after tapping "Cancel subscription" here — is reflected when the user returns.
-    const sub = AppState.addEventListener("change", (state) => {
-      if (state === "active") {
-        props.dispatch(Thunk_iapRefreshActiveSubscriptions());
-      }
-    });
-    return () => sub.remove();
-  }, []);
-
-  const isNative = Platform.OS === "ios" || Platform.OS === "android";
-  const plan = SubscriptionPlan_derive({
-    subscription: props.storage.subscription,
-    status: props.subscriptionStatus,
-    ownedLifetime: props.ownedLifetime,
-    isNative,
-    isIos: Platform.OS === "ios",
-  });
-  // "loading" = native subscriber whose store status hasn't arrived yet (status undefined). Spinning here
-  // (rather than flashing "Free plan") covers the first render and a failed getActiveSubscriptions(); once a
-  // known status arrives a re-check keeps showing it instead of flipping back to a spinner.
-  const isLoadingSubscription = plan.state === "loading";
-
   useNavOptions({ navTitle: "Account", navHelpKey: "account" });
-
-  const premiumCard = buildPremiumCard(plan);
 
   return (
     <View className="px-gutter">
@@ -132,36 +99,6 @@ export function ScreenAccount(props: IProps): JSX.Element {
           </View>
         }
       />
-      <GroupHeader name="🌟 Liftosaur Premium" topPadding={true} />
-      {isLoadingSubscription ? (
-        <MenuItem name="Checking your subscription…" expandName={true} value={<IconSpinner width={18} height={18} />} />
-      ) : (
-        <>
-          <MenuItem
-            name={premiumCard.title}
-            value={premiumCard.actionLabel}
-            shouldShowRightArrow={!!premiumCard.actionLabel}
-            expandName={true}
-            onClick={premiumCard.actionLabel ? () => props.dispatch(Thunk_pushScreen("subscription")) : undefined}
-            addons={
-              premiumCard.subtitle ? (
-                <Text className="-mt-1 text-xs text-text-secondary">{premiumCard.subtitle}</Text>
-              ) : undefined
-            }
-          />
-          {premiumCard.showCancel && (
-            <View className="pt-1">
-              <LinkButton
-                name="account-cancel-subscription"
-                className="text-sm text-text-error"
-                onClick={() => props.dispatch(Thunk_openManageSubscriptions())}
-              >
-                Cancel subscription
-              </LinkButton>
-            </View>
-          )}
-        </>
-      )}
       <GroupHeader
         name="Other local accounts"
         topPadding={true}
@@ -199,7 +136,7 @@ export function ScreenAccount(props: IProps): JSX.Element {
                 className="p-2 nm-account-delete-account"
                 onPress={async () => {
                   const answer = await Dialog_prompt(
-                    "Are you sure? All the local data for this account will be lost, and you won't be able to restore it unless you have a cloud account. Type 'delete' to confirm."
+                    "Are you sure? All the local data for this account will be lost. The only way to restore it is from a JSON backup (Me -> \"Export data to JSON file\"). Type 'delete' to confirm."
                   );
                   if (answer?.toLocaleLowerCase() === "delete") {
                     props.dispatch(Thunk_deleteAccount(account.id, () => refetchAccounts()));
@@ -259,7 +196,7 @@ export function ScreenAccount(props: IProps): JSX.Element {
           className="mt-4 ls-delete-account"
           onClick={async () => {
             const answer = await Dialog_prompt(
-              "Are you sure? All the local data for this account will be lost, and you won't be able to restore it unless you have a cloud account. Type 'delete' to confirm."
+              "Are you sure? All the local data for this account will be lost. The only way to restore it is from a JSON backup (Me -> \"Export data to JSON file\"). Type 'delete' to confirm."
             );
             if (answer?.toLocaleLowerCase() === "delete") {
               props.dispatch(
@@ -276,61 +213,4 @@ export function ScreenAccount(props: IProps): JSX.Element {
       </View>
     </View>
   );
-}
-
-interface IPremiumCard {
-  title: string;
-  subtitle?: string;
-  actionLabel?: string;
-  showCancel: boolean;
-}
-
-function buildPremiumCard(plan: IDerivedSubscriptionPlan): IPremiumCard {
-  const planKindLabel = (k?: ISubscriptionPlanKind): string =>
-    k === "yearly" ? "Yearly" : k === "monthly" ? "Monthly" : "Premium";
-  const dateStr = plan.expirationDate ? DateUtils_format(plan.expirationDate, true) : undefined;
-  switch (plan.state) {
-    case "subscriber":
-      return {
-        title: `Premium — ${planKindLabel(plan.plan)}`,
-        subtitle: dateStr ? `Renews on ${dateStr}` : "Active subscription",
-        actionLabel: "Manage",
-        showCancel: true,
-      };
-    case "cancelled":
-      return {
-        title: `Premium — ${planKindLabel(plan.plan)}`,
-        subtitle: dateStr ? `Ends on ${dateStr}, won't renew` : "Won't renew",
-        actionLabel: "Manage",
-        showCancel: false,
-      };
-    case "lifetime":
-      return {
-        title: "Lifetime Premium",
-        subtitle: "All features unlocked forever",
-        actionLabel: "View",
-        showCancel: false,
-      };
-    case "freeaccess":
-      return {
-        title: "Free access",
-        subtitle: "All features unlocked",
-        actionLabel: "View",
-        showCancel: false,
-      };
-    case "premium":
-      return { title: "Premium", subtitle: "Manage on the mobile app", actionLabel: "Manage", showCancel: false };
-    case "otherstore":
-      return {
-        title: "Premium",
-        subtitle:
-          plan.managedOn === "apple"
-            ? "Bought on the App Store — manage it on an Apple device"
-            : "Bought on Google Play — manage it on an Android device",
-        actionLabel: "View",
-        showCancel: false,
-      };
-    default:
-      return { title: "Free plan", actionLabel: "Get Premium", showCancel: false };
-  }
 }

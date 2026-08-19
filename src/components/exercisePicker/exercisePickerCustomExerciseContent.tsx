@@ -9,7 +9,6 @@ import { Button } from "../button";
 import { ILensDispatch } from "../../utils/useLensReducer";
 import { lb } from "lens-shmens";
 import { Tailwind_semantic } from "../../utils/tailwindConfig";
-import { IconAi } from "../icons/iconAi";
 import { ExercisePickerOptionsMuscles } from "./exercisePickerOptionsMuscles";
 import { IconArrowDown2 } from "../icons/iconArrowDown2";
 import { ExercisePickerOptions, IFilterValue } from "./exercisePickerOptions";
@@ -79,8 +78,6 @@ export function ExercisePickerCustomExerciseContent(props: IExercisePickerCustom
   const editCustomExercise = props.exercise;
   const { notes, setNotes } = props;
   const nameError = Exercise_nameError(editCustomExercise.name);
-  const isValid = nameError == null;
-  const [isAutofilling, setIsAutofilling] = useState<boolean>(false);
   const [showCloneBottomSheet, setShowCloneBottomSheet] = useState<boolean>(false);
   const [showImageBottomSheet, setShowImageBottomSheet] = useState<boolean>(false);
   const [showPicturePickerBottomSheet, setShowPicturePickerBottomSheet] = useState<boolean>(false);
@@ -190,49 +187,6 @@ export function ExercisePickerCustomExerciseContent(props: IExercisePickerCustom
               Add image
             </Button>
           )}
-        </View>
-        <View className="mt-4">
-          <Button
-            buttonSize="sm"
-            kind="lightgrayv3"
-            name="autofill-muscles"
-            className="w-full"
-            onPress={async () => {
-              if (!isValid) {
-                Dialog_alert("Please enter a name");
-                return;
-              }
-              setIsAutofilling(true);
-              const response = await service.getMuscles(editCustomExercise.name);
-              setIsAutofilling(false);
-              if (response != null) {
-                const { targetMuscles, synergistMuscles, types } = response;
-                props.dispatch(
-                  [
-                    lb<ICustomExercise>().p("meta").p("targetMuscles").record(targetMuscles),
-                    lb<ICustomExercise>().p("meta").p("synergistMuscles").record(synergistMuscles),
-                    lb<ICustomExercise>().p("types").record(types),
-                  ],
-                  "Autofill custom exercise muscles and types"
-                );
-              } else {
-                Dialog_alert("Couldn't autofill the muscles for this exercise. Try a different name!");
-              }
-            }}
-          >
-            <View className="flex-row items-center">
-              {isAutofilling ? (
-                <View className="flex-row items-center" style={{ minHeight: 24 }}>
-                  <IconSpinner width={18} height={18} />
-                </View>
-              ) : (
-                <>
-                  <IconAi color={Tailwind_semantic().icon.blue} />
-                  <Text className="ml-1 text-sm">Autofill Muscles and Types</Text>
-                </>
-              )}
-            </View>
-          </Button>
         </View>
         <View className="pt-2">
           <ExercisePickerCustomExerciseMuscles

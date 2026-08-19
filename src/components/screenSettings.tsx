@@ -112,7 +112,7 @@ function ScreenSettingsInner(props: IProps): JSX.Element {
         value={props.settings.nickname || ""}
         nextLine={
           <View className="pb-1" style={{ marginTop: -8 }}>
-            <Text className="text-xs text-text-secondary">Used for profile page if you have an account</Text>
+            <Text className="text-xs text-text-secondary">Labels this account in the local account switcher</Text>
           </View>
         }
         onChange={(newValue) => {

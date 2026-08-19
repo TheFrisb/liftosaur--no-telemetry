@@ -2,19 +2,7 @@
 
 // eslint-disable-next-line @typescript-eslint/naming-convention
 interface Window {
-  handleGapiLoad: () => void;
   disableCopying?: boolean;
-  AppleID?: {
-    auth: {
-      signIn: () => Promise<{
-        authorization: { code: string; id_token: string };
-      }>;
-      init: (args: { clientId: string; scope: string; redirectURI: string; usePopup: boolean }) => void;
-    };
-  };
-  gtag(...args: any[]): void;
-  rdt(command: "init", pixelId: string): void;
-  rdt(command: "track", eventName: IRedditPixelStandardEvent | string, customData?: IRedditPixelCustomData): void;
   replaceState: (state: any) => void;
   isUndoing?: boolean;
   webeditor?: boolean;

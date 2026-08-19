@@ -52,6 +52,12 @@
       android:usesCleartextTraffic="${usesCleartextTraffic}"
       android:supportsRtl="true"
       tools:replace="android:allowBackup">
+      <!-- The Liftoscript editor renders in a WebView, and the WebView provider (GMS on a stock
+           device) uploads UMA usage metrics from its OWN process using its own INTERNET permission.
+           Dropping ours does not stop it; this app-level flag is the only opt-out Android offers. -->
+      <meta-data
+        android:name="android.webkit.WebView.MetricsOptOut"
+        android:value="true" />
       <!-- androidx.emoji2 asks the system emoji-font provider (GMS on a stock device) for a downloadable
            font shortly after first resume. No app data moves, but it is a third-party contact this build
            does not need — bundled emoji are sufficient. -->

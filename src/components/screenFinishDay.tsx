@@ -300,7 +300,9 @@ function MobileShare(props: IMobileShareProps): JSX.Element {
               ClipboardUtils_copy(link);
               Dialog_alert("Copied!");
             } else {
-              Dialog_alert("You should be logged in to copy link to a workout");
+              Dialog_alert(
+                "Copying a workout link needs the Liftosaur server, which this build doesn't use. Use Share or Text instead."
+              );
             }
           }}
         >
@@ -358,7 +360,9 @@ function WebappShare(props: IWebappShareProps): JSX.Element {
                 ClipboardUtils_copy(link);
                 setCopiedLink(link);
               } else {
-                Dialog_alert("You should be logged in to copy link to a workout");
+                Dialog_alert(
+                  "Copying a workout link needs the Liftosaur server, which this build doesn't use. Use Share or Text instead."
+                );
               }
             }}
           >

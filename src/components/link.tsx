@@ -32,6 +32,12 @@ export function Link(props: IProps): JSX.Element {
         } else if (SendMessage_isAndroid()) {
           SendMessage_toAndroid({ type: "openUrl", url: href });
         } else {
+          // Program descriptions are imported markdown, and markdown-it's default link validator only
+          // blocks javascript:/vbscript:/file:/data: -- intent: and other app-handoff schemes pass.
+          const scheme = /^([a-zA-Z][a-zA-Z0-9+.-]*):/.exec(href)?.[1]?.toLowerCase();
+          if (scheme != null && scheme !== "http" && scheme !== "https" && scheme !== "mailto") {
+            return;
+          }
           Linking.openURL(href).catch(() => {
             if (href.startsWith("mailto:")) {
               const email = href.replace(/^mailto:/, "").split("?")[0];

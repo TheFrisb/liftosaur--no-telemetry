@@ -1549,9 +1549,6 @@ export function Thunk_importFromLink(link: string): IThunk {
       return;
     }
     if (data.success) {
-      if (data.data.source) {
-        Storage_setAffiliate(dispatch, data.data.source, "program");
-      }
       dispatch(Thunk_importProgram(data.data));
     } else {
       Dialog_alert(data.error.join("\n"));
@@ -1588,7 +1585,7 @@ export function Thunk_generateAndCopyLink(
 export function Thunk_importProgram(importLinkData: IImportLinkData): IThunk {
   return async (dispatch, getState, env) => {
     dispatch(Thunk_postevent("import-program-from-link"));
-    const { decoded: maybeProgram, source, userid } = importLinkData;
+    const { decoded: maybeProgram } = importLinkData;
     const state = getState();
     const result = await ImportExporter_getExportedProgram(env.service.client, maybeProgram, state.storage.settings);
     if (result.success) {
@@ -1600,13 +1597,11 @@ export function Thunk_importProgram(importLinkData: IImportLinkData): IThunk {
         customExercises,
         (_, v) => v != null && !existingCustomExerciseNames.has(v.name)
       );
-      if (source) {
-        program.source = source;
-      }
-      if (userid) {
-        program.authorid = userid;
-      }
       const newProgram: IProgram = { ...ObjectUtils_clone(program), clonedAt: Date.now() };
+      // Attribution ids ride along inside shared program payloads and nothing in this build reads
+      // them back, so they are stripped rather than re-emitted in every subsequent export.
+      delete newProgram.source;
+      delete newProgram.authorid;
       if (!(await Dialog_confirm(`Do you want to import program ${newProgram.name}?`))) {
         return;
       }

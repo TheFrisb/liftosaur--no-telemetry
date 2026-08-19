@@ -3,7 +3,7 @@ import { Dialog_alert } from "../utils/dialog";
 import { DateUtils_formatYYYYMMDD } from "../utils/date";
 import { Exporter_toFile } from "../utils/exporter";
 import { IExportedProgram } from "../models/program";
-import { Storage_getDefault, Storage_get, Storage_setAffiliate } from "../models/storage";
+import { Storage_getDefault, Storage_get } from "../models/storage";
 import { IEither } from "../utils/types";
 import { getLatestMigrationVersion } from "../migrations/migrations";
 import { IDispatch } from "../ducks/types";
@@ -73,12 +73,17 @@ export async function ImportExporter_handleUniversalLink(
 ): Promise<void> {
   const url = UrlUtils_build(link);
   if ((url.pathname === "/program" && url.searchParams.has("data")) || url.pathname.startsWith("/p/")) {
-    const data = await ImportFromLink_importFromLink(link, client);
+    // Short links (/p/, /n/) resolve server-side and this build has no server, so the Service call
+    // throws. Without this the rejection escaped to the caller's .catch and the app just opened with
+    // no explanation at all. Self-contained ?data= links decode locally and still work.
+    let data: Awaited<ReturnType<typeof ImportFromLink_importFromLink>>;
+    try {
+      data = await ImportFromLink_importFromLink(link, client);
+    } catch (e) {
+      Dialog_alert("Couldn't open that link. Only self-contained links work in this build.");
+      return;
+    }
     if (data.success) {
-      const source = data.data.source;
-      if (source) {
-        Storage_setAffiliate(dispatch, source, "program");
-      }
       dispatch(Thunk_importProgram(data.data));
     } else {
       Dialog_alert(data.error.join("\n"));

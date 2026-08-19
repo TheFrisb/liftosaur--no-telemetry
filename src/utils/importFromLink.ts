@@ -5,23 +5,22 @@ import { UrlUtils_build } from "./url";
 
 export interface IImportLinkData {
   decoded: string;
-  source?: string;
-  userid?: string;
 }
 
 export async function ImportFromLink_importFromLink(
   link: string,
   client: Window["fetch"]
-): Promise<IEither<{ decoded: string; source?: string; userid?: string }, string[]>> {
+): Promise<IEither<IImportLinkData, string[]>> {
   let url: URL;
   try {
     url = UrlUtils_build(link);
   } catch (e) {
     return { success: false, error: ["Invalid link"] };
   }
+  // The `s` and `u` params carry affiliate/author attribution ids. They come from an untrusted link,
+  // nothing in this build reads them back, and they used to be persisted into storage and re-emitted
+  // in every subsequent export -- so they are dropped here rather than at the consumer.
   let base64 = url.searchParams.get("data") || undefined;
-  let source = url.searchParams.get("s") || undefined;
-  let userid = url.searchParams.get("u") || undefined;
   let decoded;
   if (base64) {
     decoded = await getDecodedData(base64);
@@ -31,8 +30,6 @@ export async function ImportFromLink_importFromLink(
       const service = new Service(client);
       const result = await service.getDataFromShortUrl(type, id);
       base64 = result.data;
-      source = source || result.s;
-      userid = userid || result.u;
       if (base64) {
         decoded = await getDecodedData(base64);
       }
@@ -40,7 +37,7 @@ export async function ImportFromLink_importFromLink(
   }
   if (decoded) {
     if (decoded.success) {
-      return { success: true, data: { decoded: decoded.data, source, userid } };
+      return { success: true, data: { decoded: decoded.data } };
     } else {
       return decoded;
     }

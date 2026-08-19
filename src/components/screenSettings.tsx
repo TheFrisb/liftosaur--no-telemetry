@@ -105,13 +105,9 @@ function ScreenSettingsInner(props: IProps): JSX.Element {
       <MenuItem
         name="Account"
         value={
-          props.user?.email == null ? (
-            <Text className="text-text-error">Not signed in</Text>
-          ) : props.user?.email === "noemail@example.com" ? (
-            "Signed In"
-          ) : (
-            StringUtils_truncate(props.user?.email || "", 30)
-          )
+          props.user?.email == null || props.user?.email === "noemail@example.com"
+            ? "Local account"
+            : StringUtils_truncate(props.user?.email || "", 30)
         }
         shouldShowRightArrow={true}
         onClick={() => props.dispatch(Thunk_pushScreen("account"))}

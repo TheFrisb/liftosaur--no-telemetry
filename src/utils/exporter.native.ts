@@ -1,6 +1,6 @@
 import { Alert } from "react-native";
 import RNFS from "react-native-fs";
-import Share from "react-native-share";
+import NativeLiftosaurShare from "../specs/NativeLiftosaurShare";
 
 function mimeTypeFromFilename(filename: string): string {
   const lower = filename.toLowerCase();
@@ -21,19 +21,13 @@ async function exportToFile(filename: string, contents: string): Promise<void> {
   const tempPath = `${RNFS.CachesDirectoryPath}/${filename}`;
   try {
     await RNFS.writeFile(tempPath, contents, "utf8");
-    await Share.open({
-      url: `file://${tempPath}`,
-      type: mimeTypeFromFilename(filename),
-      filename,
-      failOnCancel: false,
-    });
+    await NativeLiftosaurShare.shareFile(`file://${tempPath}`, filename, mimeTypeFromFilename(filename), filename);
   } catch (e) {
     const err = e as { message?: string };
-    if (err.message && /cancel|cancelled|user did not share/i.test(err.message)) {
-      return;
-    }
     Alert.alert("Export failed", err.message ?? "Unknown error");
   } finally {
+    // shareFile copied the file into its own FileProvider directory before returning, so the receiving
+    // app reads that copy, not this one.
     try {
       if (await RNFS.exists(tempPath)) {
         await RNFS.unlink(tempPath);

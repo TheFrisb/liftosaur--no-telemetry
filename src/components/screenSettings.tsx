@@ -13,13 +13,11 @@ import { MenuItemEditable } from "./menuItemEditable";
 import { lb } from "lens-shmens";
 import { IUser } from "../models/user";
 import { IImportSession, ILengthUnit, ISettings, IStats, ISubscription, IUnit } from "../types";
-import { WhatsNew_showWhatsNew } from "../models/whatsnewUtils";
 import { ImporterStorage } from "./importerStorage";
 import { ImporterProgram } from "./importerProgram";
 import { useNavOptions } from "../navigation/useNavOptions";
 import { GroupHeader } from "./groupHeader";
 import { StringUtils_truncate } from "../utils/string";
-import { IconDiscord } from "./icons/iconDiscord";
 import {
   SendMessage_isIos,
   SendMessage_iosAppVersion,
@@ -469,23 +467,11 @@ function ScreenSettingsInner(props: IProps): JSX.Element {
       )}
 
       <GroupHeader name="Miscellaneous" topPadding={true} />
-      <MenuItem name="Changelog" onClick={() => WhatsNew_showWhatsNew(props.dispatch)} />
       <Pressable
         className="py-3 border-b border-border-neutral"
         onPress={() => openExternal("mailto:info@liftosaur.com")}
       >
         <Text className="text-base text-text-primary">Contact Us</Text>
-      </Pressable>
-      <Pressable
-        className="py-3 border-b border-border-neutral"
-        onPress={() => openExternal("https://discord.com/invite/AAh3cvdBRs")}
-      >
-        <View className="flex-row items-center">
-          <View className="pr-2">
-            <IconDiscord />
-          </View>
-          <Text className="text-base text-text-primary">Discord Server</Text>
-        </View>
       </Pressable>
       <Pressable
         className="py-3 border-b border-border-neutral"

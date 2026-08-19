@@ -127,7 +127,6 @@ export type IRootStackParamList = {
   newPlateModal: { equipment: IEquipment };
   newFixedWeightModal: { equipment: IEquipment };
   createProgramModal: { adhocProgressId?: number; adhocHistoryRecordId?: number } | undefined;
-  importFromLinkModal: undefined;
   affiliateModal: undefined;
   importFromOtherAppsModal: undefined;
   dayFromAdhocModal: { progressId?: number; historyRecordId?: number };
@@ -137,7 +136,6 @@ export type IRootStackParamList = {
   corruptedStateModal: undefined;
   debugModal: undefined;
   workoutShareModal: { progressId: number };
-  socialShareModal: { type: "igstory" | "igfeed" | "tiktok"; progressId?: number; historyRecordId?: number };
   customExerciseModal: { exerciseId?: string };
   musclesOverrideModal: { exerciseType: IExerciseType };
   tourModal: undefined;

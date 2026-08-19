@@ -16,9 +16,6 @@ import com.liftosaur.www.twa.specs.NativeLiftosaurShareSpec
 class LiftosaurShareModule(reactContext: ReactApplicationContext) :
     NativeLiftosaurShareSpec(reactContext) {
 
-    private val instagramPackage = "com.instagram.android"
-    private val tiktokPackages = listOf("com.zhiliaoapp.musically", "com.ss.android.ugc.trill")
-
     private fun pathToFile(path: String): File? {
         val trimmed = if (path.startsWith("file://")) path.substring("file://".length) else path
         val file = File(trimmed)
@@ -44,52 +41,32 @@ class LiftosaurShareModule(reactContext: ReactApplicationContext) :
         return FileProvider.getUriForFile(reactApplicationContext, authority, dest)
     }
 
-    // Was Instagram's com.instagram.share.ADD_TO_STORY, which requires a registered Meta app id in
-    // source_application -- this fork shipped upstream Liftosaur's, so every story share was attributed
-    // to their Meta app. A plain ACTION_SEND needs no id at all. The background is composed into the
-    // image on the JS side now, rather than handed to Instagram as a separate layer.
-    override fun shareToIGStory(workoutImagePath: String, backgroundImagePath: String?, promise: Promise) {
+    // The app's only share primitive: hand one file to whatever the user picks. Intent.createChooser
+    // is served by the system chooser, which is exempt from package-visibility filtering, so this needs
+    // no <queries> entries and names no third-party app.
+    override fun shareFile(path: String, fileName: String, mimeType: String, title: String, promise: Promise) {
         try {
             val activity = currentActivity ?: run {
                 promise.reject("no_activity", "No current activity")
                 return
             }
-            val uri = copyToShareCache(workoutImagePath, "workoutimage.png") ?: run {
-                promise.reject("invalid_image", "Failed to read workout image")
+            // Nothing ever reads these back, and an export is a full copy of the storage document, so
+            // clear the previous one rather than accumulating them in cache forever.
+            File(reactApplicationContext.cacheDir, "shareimages").listFiles()?.forEach { it.delete() }
+            val uri = copyToShareCache(path, fileName) ?: run {
+                promise.reject("invalid_file", "Failed to read $fileName")
                 return
             }
-            val share = Intent(Intent.ACTION_SEND).apply {
-                setType("image/png")
+            val intent = Intent(Intent.ACTION_SEND).apply {
+                type = mimeType
                 putExtra(Intent.EXTRA_STREAM, uri)
-                setPackage(instagramPackage)
+                putExtra(Intent.EXTRA_SUBJECT, title)
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
-            activity.grantUriPermission(instagramPackage, uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            activity.startActivity(share)
-            promise.resolve(null)
-        } catch (e: Exception) {
-            promise.reject("share_failed", e.message ?: "Unknown error", e)
-        }
-    }
-
-    override fun shareToIGFeed(workoutImagePath: String, promise: Promise) {
-        try {
-            val activity = currentActivity ?: run {
-                promise.reject("no_activity", "No current activity")
-                return
+            val chooser = Intent.createChooser(intent, title).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }
-            val uri = copyToShareCache(workoutImagePath, "workoutimage.png") ?: run {
-                promise.reject("invalid_image", "Failed to read workout image")
-                return
-            }
-            val share = Intent(Intent.ACTION_SEND).apply {
-                setType("image/png")
-                putExtra(Intent.EXTRA_STREAM, uri)
-                setPackage(instagramPackage)
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            }
-            activity.grantUriPermission(instagramPackage, uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            activity.startActivity(share)
+            activity.startActivity(chooser)
             promise.resolve(null)
         } catch (e: Exception) {
             promise.reject("share_failed", e.message ?: "Unknown error", e)
@@ -131,41 +108,4 @@ class LiftosaurShareModule(reactContext: ReactApplicationContext) :
         }
     }
 
-    // Plain ACTION_SEND instead of the ByteDance TikTok Open SDK. The SDK required a hardcoded client
-    // key and a ByteDance-hosted maven repo, and linked closed-source code into the process for what
-    // is ultimately just handing an image to another app.
-    override fun shareToTiktok(workoutImagePath: String, promise: Promise) {
-        try {
-            val activity = currentActivity ?: run {
-                promise.reject("no_activity", "No current activity")
-                return
-            }
-            val uri = copyToShareCache(workoutImagePath, "workoutimage.png") ?: run {
-                promise.reject("invalid_image", "Failed to read workout image")
-                return
-            }
-            val target = tiktokPackages.firstOrNull { pkg ->
-                try {
-                    activity.packageManager.getPackageInfo(pkg, 0)
-                    true
-                } catch (e: Exception) {
-                    false
-                }
-            } ?: run {
-                promise.reject("tiktok_not_installed", "TikTok is not installed")
-                return
-            }
-            activity.grantUriPermission(target, uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            val intent = Intent(Intent.ACTION_SEND).apply {
-                setPackage(target)
-                type = "image/png"
-                putExtra(Intent.EXTRA_STREAM, uri)
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            }
-            activity.startActivity(intent)
-            promise.resolve(null)
-        } catch (e: Exception) {
-            promise.reject("share_failed", e.message ?: "Unknown error", e)
-        }
-    }
 }

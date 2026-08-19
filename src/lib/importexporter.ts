@@ -1,16 +1,11 @@
 import { ISettings, IStorage } from "../types";
-import { Dialog_alert } from "../utils/dialog";
 import { DateUtils_formatYYYYMMDD } from "../utils/date";
 import { Exporter_toFile } from "../utils/exporter";
 import { IExportedProgram } from "../models/program";
 import { Storage_getDefault, Storage_get } from "../models/storage";
 import { IEither } from "../utils/types";
 import { getLatestMigrationVersion } from "../migrations/migrations";
-import { IDispatch } from "../ducks/types";
-import { Thunk_importProgram } from "../ducks/thunks";
 import { ObjectUtils_clone, ObjectUtils_pick } from "../utils/object";
-import { ImportFromLink_importFromLink } from "../utils/importFromLink";
-import { UrlUtils_build } from "../utils/url";
 import { IExportedPlannerProgram } from "../pages/planner/models/types";
 import { PlannerProgram_convertExportedPlannerToProgram } from "../pages/planner/models/plannerProgram";
 import { Settings_build } from "../models/settings";
@@ -63,30 +58,5 @@ export async function ImportExporter_getExportedProgram(
     };
   } else {
     return result;
-  }
-}
-
-export async function ImportExporter_handleUniversalLink(
-  dispatch: IDispatch,
-  link: string,
-  client: Window["fetch"]
-): Promise<void> {
-  const url = UrlUtils_build(link);
-  if ((url.pathname === "/program" && url.searchParams.has("data")) || url.pathname.startsWith("/p/")) {
-    // Short links (/p/, /n/) resolve server-side and this build has no server, so the Service call
-    // throws. Without this the rejection escaped to the caller's .catch and the app just opened with
-    // no explanation at all. Self-contained ?data= links decode locally and still work.
-    let data: Awaited<ReturnType<typeof ImportFromLink_importFromLink>>;
-    try {
-      data = await ImportFromLink_importFromLink(link, client);
-    } catch (e) {
-      Dialog_alert("Couldn't open that link. Only self-contained links work in this build.");
-      return;
-    }
-    if (data.success) {
-      dispatch(Thunk_importProgram(data.data));
-    } else {
-      Dialog_alert(data.error.join("\n"));
-    }
   }
 }

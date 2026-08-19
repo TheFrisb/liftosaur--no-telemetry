@@ -1,14 +1,12 @@
 import { JSX, useEffect } from "react";
 import { View, Platform } from "react-native";
 import { Dialog_alert } from "../../utils/dialog";
-import { useRoute, useNavigation, StackActions } from "@react-navigation/native";
+import { useRoute, useNavigation } from "@react-navigation/native";
 import { useAppState } from "../StateContext";
 import { SheetScreenContainer } from "../SheetScreenContainer";
 import { FormSheet } from "../FormSheet";
 import { BottomSheetItem } from "../../components/bottomSheetItem";
 import { WorkoutShareBottomSheetItem } from "../../components/workoutShareBottomSheetItem";
-import { IconInstagram } from "../../components/icons/iconInstagram";
-import { IconTiktok } from "../../components/icons/iconTiktok";
 import { IconDoc } from "../../components/icons/iconDoc";
 import { IconHeart } from "../../components/icons/iconHeart";
 import { ClipboardUtils_copy } from "../../utils/clipboard";
@@ -42,10 +40,6 @@ export function NavModalWorkoutShare(): JSX.Element {
     (SendMessage_isIos() && SendMessage_iosAppVersion() >= 11) ||
     (SendMessage_isAndroid() && SendMessage_androidAppVersion() >= 20);
 
-  const replaceWithSocialShare = (type: "igstory" | "igfeed" | "tiktok"): void => {
-    navigation.dispatch(StackActions.replace("socialShareModal", { type, progressId }));
-  };
-
   const shouldGoBack = !progress;
   useEffect(() => {
     if (shouldGoBack) {
@@ -69,32 +63,11 @@ export function NavModalWorkoutShare(): JSX.Element {
     <View className="pb-4">
       {isMobile && (
         <>
-          <BottomSheetItem
-            name="share-to-igstory"
-            title="Share to Instagram Story"
-            isFirst={true}
-            description={""}
-            icon={<IconInstagram size={24} />}
-            onClick={() => replaceWithSocialShare("igstory")}
-          />
-          <BottomSheetItem
-            name="share-to-igfeed"
-            title="Share to Instagram Feed"
-            description={""}
-            icon={<IconInstagram size={24} />}
-            onClick={() => replaceWithSocialShare("igfeed")}
-          />
-          <BottomSheetItem
-            name="share-to-tiktok"
-            title="Share to Tiktok"
-            description={""}
-            icon={<IconTiktok width={24} height={24} />}
-            onClick={() => replaceWithSocialShare("tiktok")}
-          />
           {shouldShowHealthSync && (
             <BottomSheetItem
               name="submit-to-health"
               title={`Sync to ${healthName}`}
+              isFirst={true}
               description={""}
               icon={<IconHeart size={24} />}
               onClick={() => {

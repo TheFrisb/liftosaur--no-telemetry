@@ -12,7 +12,6 @@ import { Thunk_pushScreen } from "../ducks/thunks";
 import { IconDoc } from "./icons/iconDoc";
 import { navigateToModal } from "../navigation/navigationService";
 import { IconEditSquare } from "./icons/iconEditSquare";
-import { IconLink } from "./icons/iconLink";
 import { emptyProgramId, Program_selectProgramAndGoHome } from "../models/program";
 import { IconEquipmentKettlebell } from "./icons/iconEquipmentKettlebell";
 import { Tailwind_semantic } from "../utils/tailwindConfig";
@@ -50,13 +49,6 @@ export function ScreenProgramSelect(props: IScreenProgramSelectProps): JSX.Eleme
       title: "Create a program",
       description: "Build your own custom routine from scratch",
       onClick: () => navigateToModal("createProgramModal"),
-    },
-    {
-      key: "import",
-      icon: <IconLink size={24} />,
-      title: "Import from link",
-      description: "Paste a link from the program web editor",
-      onClick: () => navigateToModal("importFromLinkModal"),
     },
     {
       key: "adhoc",

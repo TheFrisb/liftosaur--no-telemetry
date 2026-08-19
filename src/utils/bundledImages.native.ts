@@ -43,8 +43,6 @@ const bundledRaster: Record<string, ImageSourcePropType> = {
   "/images/subscriptionhero.png": require("../../assets/bundledImages/subscriptionhero.png"),
   "/images/watch_subs_ios.png": require("../../assets/bundledImages/watch_subs_ios.png"),
   "/images/week_insights_subs.png": require("../../assets/bundledImages/week_insights_subs.png"),
-  "/images/workoutsharebg.jpg": require("../../assets/bundledImages/workoutsharebg.jpg"),
-  "/images/workoutsharesquarebg.jpg": require("../../assets/bundledImages/workoutsharesquarebg.jpg"),
 };
 
 export function BundledImages_resolve(path: string): ImageSourcePropType {

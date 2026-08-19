@@ -75,7 +75,6 @@ import { NavModalNewEquipment } from "./modals/NavModalNewEquipment";
 import { NavModalPlates } from "./modals/NavModalPlates";
 import { NavModalNewFixedWeight } from "./modals/NavModalNewFixedWeight";
 import { NavModalCreateProgram } from "./modals/NavModalCreateProgram";
-import { NavModalImportFromLink } from "./modals/NavModalImportFromLink";
 import { NavModalAffiliate } from "./modals/NavModalAffiliate";
 import { NavModalImportFromOtherApps } from "./modals/NavModalImportFromOtherApps";
 import { NavModalDayFromAdhoc } from "./modals/NavModalDayFromAdhoc";
@@ -85,7 +84,6 @@ import { NavModalHearAboutUs } from "./modals/NavModalHearAboutUs";
 import { NavModalCorruptedState } from "./modals/NavModalCorruptedState";
 import { NavModalDebug } from "./modals/NavModalDebug";
 import { NavModalWorkoutShare } from "./modals/NavModalWorkoutShare";
-import { NavModalSocialShare } from "./modals/NavModalSocialShare";
 import { NavModalCustomExercise } from "./modals/NavModalCustomExercise";
 import { NavModalMusclesOverride } from "./modals/NavModalMusclesOverride";
 import { NavModalEditProgramExerciseSet } from "./modals/NavModalEditProgramExerciseSet";
@@ -364,7 +362,6 @@ export function AppNavigator(props: { initialScreen?: IScreen }): JSX.Element {
           <RootStack.Screen name="newPlateModal" component={NavModalPlates} />
           <RootStack.Screen name="newFixedWeightModal" component={NavModalNewFixedWeight} />
           <RootStack.Screen name="createProgramModal" component={NavModalCreateProgram} />
-          <RootStack.Screen name="importFromLinkModal" component={NavModalImportFromLink} />
           <RootStack.Screen name="affiliateModal" component={NavModalAffiliate} />
           <RootStack.Screen name="importFromOtherAppsModal" component={NavModalImportFromOtherApps} />
           <RootStack.Screen name="dayFromAdhocModal" component={NavModalDayFromAdhoc} />
@@ -374,7 +371,6 @@ export function AppNavigator(props: { initialScreen?: IScreen }): JSX.Element {
           <RootStack.Screen name="corruptedStateModal" component={NavModalCorruptedState} />
           <RootStack.Screen name="debugModal" component={NavModalDebug} />
           <RootStack.Screen name="workoutShareModal" component={NavModalWorkoutShare} />
-          <RootStack.Screen name="socialShareModal" component={NavModalSocialShare} />
           <RootStack.Screen name="customExerciseModal" component={NavModalCustomExercise} />
           <RootStack.Screen name="musclesOverrideModal" component={NavModalMusclesOverride} />
           <RootStack.Screen name="editProgramExerciseSetModal" component={NavModalEditProgramExerciseSet} />

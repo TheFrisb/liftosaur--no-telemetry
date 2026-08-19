@@ -34,7 +34,6 @@ import {
 } from "../utils/subscriptions";
 import { lb } from "lens-shmens";
 import { RestTimer } from "./restTimer";
-import { ImportExporter_handleUniversalLink } from "../lib/importexporter";
 import { SendMessage_toAndroid, SendMessage_toIos, SendMessage_print } from "../utils/sendMessage";
 import { UrlUtils_build } from "../utils/url";
 import { AsyncQueue } from "../utils/asyncQueue";
@@ -227,8 +226,6 @@ export function AppView(props: IProps): JSX.Element | null {
           [lb<IState>().p("prices").record(newPrices), lb<IState>().p("offers").record(newOffers)],
           "Update prices for products"
         );
-      } else if (event.data?.type === "universalLink") {
-        ImportExporter_handleUniversalLink(dispatch, event.data.link, client);
       } else if (event.data?.type === "goBack") {
         dispatch(Thunk_postevent("go-back"));
         dispatch(Thunk_pullScreen());

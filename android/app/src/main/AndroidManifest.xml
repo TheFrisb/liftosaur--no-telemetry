@@ -36,9 +36,6 @@
             <category android:name="android.intent.category.BROWSABLE" />
             <data android:scheme="https" />
         </intent>
-        <package android:name="com.instagram.android" />
-        <package android:name="com.zhiliaoapp.musically" />
-        <package android:name="com.ss.android.ugc.trill" />
         <package android:name="com.google.android.apps.healthdata" />
     </queries>
 
@@ -79,16 +76,6 @@
         <intent-filter>
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />
-        </intent-filter>
-        <intent-filter android:autoVerify="false">
-            <action android:name="android.intent.action.VIEW" />
-            <category android:name="android.intent.category.DEFAULT" />
-            <category android:name="android.intent.category.BROWSABLE" />
-            <data android:scheme="https" />
-            <data android:host="liftosaur.com" />
-            <data android:host="www.liftosaur.com" />
-            <data android:path="/program" />
-            <data android:pathPrefix="/p/" />
         </intent-filter>
       </activity>
       <provider

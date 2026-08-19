@@ -709,17 +709,6 @@ export class Service {
     }
   }
 
-  public async getDataFromShortUrl(type: "p" | "n", id: string): Promise<{ data: string; s?: string; u?: string }> {
-    const url = UrlUtils_build(`${__API_HOST__}/api/${type}/${id}`);
-    const result = await this.client(url.toString(), { credentials: "include" });
-    if (result.ok) {
-      const json: { data: string; s?: string; u?: string } = await result.json();
-      return json;
-    } else {
-      throw new Error(`Couldn't parse short url: ${url.toString()}`);
-    }
-  }
-
   public async programsIndex(): Promise<IProgramIndexEntry[]> {
     const response = await this.client(`${__HOST__}/programdata/index.json?v=${__COMMIT_HASH__}`);
     return response.json();

@@ -1,6 +1,6 @@
 import "../global.css";
 import React, { useMemo, useRef, useState, useEffect } from "react";
-import { ActivityIndicator, AppState, InteractionManager, Linking, Platform, View } from "react-native";
+import { ActivityIndicator, AppState, InteractionManager, Platform, View } from "react-native";
 import { RollbarUtils_installInertGlobal } from "./utils/rollbar";
 import { Ota_init } from "./utils/ota";
 import { RN_COMMIT_HASH, RN_FULL_COMMIT_HASH } from "./rnBuildInfo";
@@ -137,7 +137,6 @@ import { Toast } from "./components/toast";
 import { useOnloadModals } from "./navigation/useOnloadModals";
 import { SystemBars } from "react-native-edge-to-edge";
 import { activateKeepAwake, deactivateKeepAwake } from "@sayem314/react-native-keep-awake";
-import { ImportExporter_handleUniversalLink } from "./lib/importexporter";
 import {
   Thunk_fetchInitial,
   Thunk_syncHealthKit,
@@ -239,35 +238,6 @@ function AppInner(props: { initialState: IState; persistence: Persistence }): Re
       deactivateKeepAwake();
     }
   }, [state.storage.settings.alwaysOnDisplay]);
-
-  useEffect(() => {
-    const handleLink = (url: string | null): void => {
-      if (!url) {
-        return;
-      }
-      let parsed: URL;
-      try {
-        parsed = new URL(url);
-      } catch {
-        return;
-      }
-      const isLiftosaurHost = parsed.host === "liftosaur.com" || parsed.host === "www.liftosaur.com";
-      if (!isLiftosaurHost) {
-        return;
-      }
-      const isImportPath =
-        (parsed.pathname === "/program" && parsed.searchParams.has("data")) || parsed.pathname.startsWith("/p/");
-      if (!isImportPath) {
-        return;
-      }
-      ImportExporter_handleUniversalLink(dispatch, url, OfflineClient_fetch).catch(() => undefined);
-    };
-    Linking.getInitialURL()
-      .then(handleLink)
-      .catch(() => undefined);
-    const sub = Linking.addEventListener("url", ({ url }) => handleLink(url));
-    return () => sub.remove();
-  }, [dispatch]);
 
   useEffect(() => {
     const sub = AppState.addEventListener("change", (next) => {

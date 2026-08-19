@@ -74,7 +74,6 @@ import { NavModalSetSplit } from "./modals/NavModalSetSplit";
 import { NavModalPlannerSettings } from "./modals/NavModalPlannerSettings";
 import { NavModalMuscleGroupMusclePicker } from "./modals/NavModalMuscleGroupMusclePicker";
 import { NavModalCreateProgram } from "./modals/NavModalCreateProgram";
-import { NavModalImportFromLink } from "./modals/NavModalImportFromLink";
 import { NavModalProgramInfo } from "./modals/NavModalProgramInfo";
 import { NavModalInputSelect } from "./modals/NavModalInputSelect";
 import { NavModalStateVars } from "./modals/NavModalStateVars";
@@ -115,7 +114,6 @@ import { NavModalCreateStateVariable } from "./modals/NavModalCreateStateVariabl
 import { NavModalEditProgressScript } from "./modals/NavModalEditProgressScript";
 import { NavModalEditUpdateScript } from "./modals/NavModalEditUpdateScript";
 import { NavModalWorkoutShare } from "./modals/NavModalWorkoutShare";
-import { NavModalSocialShare } from "./modals/NavModalSocialShare";
 import { NavModalPhotoPicker } from "./modals/NavModalPhotoPicker";
 import { NavModalHelp } from "./modals/NavModalHelp";
 import { NavModalAffiliate } from "./modals/NavModalAffiliate";
@@ -426,7 +424,6 @@ export function AppNavigator(props: { initialScreen?: IScreen }): JSX.Element {
           <RootStack.Screen name="plannerSettingsModal" component={NavModalPlannerSettings} />
           <RootStack.Screen name="muscleGroupMusclePickerModal" component={NavModalMuscleGroupMusclePicker} />
           <RootStack.Screen name="createProgramModal" component={NavModalCreateProgram} />
-          <RootStack.Screen name="importFromLinkModal" component={NavModalImportFromLink} />
           <RootStack.Screen name="programInfoModal" component={NavModalProgramInfo} />
           <RootStack.Screen name="inputSelectModal" component={NavModalInputSelect} />
           <RootStack.Screen name="stateVarsModal" component={NavModalStateVars} />
@@ -492,11 +489,6 @@ export function AppNavigator(props: { initialScreen?: IScreen }): JSX.Element {
             options={{ sheetAllowedDetents: [0.9] }}
           />
           <RootStack.Screen name="workoutShareModal" component={NavModalWorkoutShare} />
-          <RootStack.Screen
-            name="socialShareModal"
-            component={NavModalSocialShare}
-            options={{ sheetAllowedDetents: [0.9] }}
-          />
           <RootStack.Screen name="photoPickerModal" component={NavModalPhotoPicker} />
           <RootStack.Screen name="tourModal" component={NavModalTour} />
           <RootStack.Screen name="helpModal" component={NavModalHelp} />

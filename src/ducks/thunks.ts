@@ -108,7 +108,6 @@ import {
 import { Reps_findNextEntryAndSetIndex } from "../models/set";
 import { NativeTimerBridge_stopTimer } from "../utils/nativeTimerBridge";
 import { NativeWorkoutBridge_discardWorkout } from "../utils/nativeWorkoutBridge";
-import { IImportLinkData, ImportFromLink_importFromLink } from "../utils/importFromLink";
 import { LogUtils_log } from "../utils/log";
 import { lg } from "../utils/posthog";
 import { ImportFromLiftosaur_convertLiftosaurCsvToHistoryRecords } from "../utils/importFromLiftosaur";
@@ -1520,26 +1519,8 @@ export function Thunk_applyImport(
   };
 }
 
-export function Thunk_importFromLink(link: string): IThunk {
-  return async (dispatch, getState, env) => {
-    dispatch(Thunk_postevent("import-from-link"));
-    // Short links (/p/, /n/) resolve server-side and this build has no server, so surface that
-    // instead of rejecting silently and closing the modal with no explanation. Self-contained
-    // ?data= links decode locally and still work.
-    let data: Awaited<ReturnType<typeof ImportFromLink_importFromLink>>;
-    try {
-      data = await ImportFromLink_importFromLink(link, env.service.client);
-    } catch (e) {
-      console.warn("Import from link failed", e);
-      Dialog_alert("Couldn't open that link. Only self-contained links work in this build.");
-      return;
-    }
-    if (data.success) {
-      dispatch(Thunk_importProgram(data.data));
-    } else {
-      Dialog_alert(data.error.join("\n"));
-    }
-  };
+export interface IImportLinkData {
+  decoded: string;
 }
 
 export function Thunk_importProgram(importLinkData: IImportLinkData): IThunk {

@@ -2,11 +2,6 @@ apply plugin: "com.android.application"
 apply plugin: "org.jetbrains.kotlin.android"
 apply plugin: "com.facebook.react"
 
-def playServiceAccountFile = rootProject.file("../lambda/scripts/liftosaur-google-service-account-key.json")
-if (playServiceAccountFile.exists()) {
-    apply plugin: "com.github.triplet.play"
-}
-
 def keystorePropertiesFile = rootProject.file("keystore.properties")
 def keystoreProperties = new Properties()
 if (keystorePropertiesFile.exists()) {
@@ -133,16 +128,14 @@ android {
     }
     signingConfigs {
         debug {
+            // No else branch: android/app/*.keystore is gitignored, so on a fresh clone naming one here
+            // fails validateSigningRelease outright. Falling through leaves AGP's own debug key, which
+            // always exists, so a release build works with no keystore.properties at all.
             if (keystoreProperties['storeFile']) {
                 storeFile file(keystoreProperties['storeFile'])
                 storePassword keystoreProperties['storePassword']
                 keyAlias keystoreProperties['keyAlias']
                 keyPassword keystoreProperties['keyPassword']
-            } else {
-                storeFile file('debug.keystore')
-                storePassword 'android'
-                keyAlias 'androiddebugkey'
-                keyPassword 'android'
             }
         }
         release {
@@ -164,15 +157,6 @@ android {
             minifyEnabled enableProguardInReleaseBuilds
             proguardFiles getDefaultProguardFile("proguard-android.txt"), "proguard-rules.pro"
         }
-    }
-}
-
-if (playServiceAccountFile.exists()) {
-    play {
-        serviceAccountCredentials = playServiceAccountFile
-        track = "internal"
-        defaultToAppBundles = true
-        releaseStatus = com.github.triplet.gradle.androidpublisher.ReleaseStatus.COMPLETED
     }
 }
 

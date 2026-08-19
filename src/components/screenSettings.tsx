@@ -11,7 +11,6 @@ import {
 } from "../ducks/thunks";
 import { MenuItemEditable } from "./menuItemEditable";
 import { lb } from "lens-shmens";
-import { InternalLink } from "../internalLink";
 import { IUser } from "../models/user";
 import { IImportSession, ILengthUnit, ISettings, IStats, ISubscription, IUnit } from "../types";
 import { WhatsNew_showWhatsNew } from "../models/whatsnewUtils";
@@ -128,42 +127,6 @@ function ScreenSettingsInner(props: IProps): JSX.Element {
           });
         }}
       />
-      {props.user && (
-        <MenuItemEditable
-          type="boolean"
-          name="Is Profile Page Public?"
-          value={props.settings.isPublicProfile ? "true" : "false"}
-          nextLine={
-            props.user?.id && props.settings.isPublicProfile ? (
-              <View className="pb-1" style={{ marginTop: -8 }}>
-                <View className="flex-row">
-                  <View className="ml-4">
-                    <InternalLink
-                      name="public-profile-page"
-                      href={`/profile/${props.user.id}`}
-                      className="text-xs underline text-text-link"
-                    >
-                      Open Public Profile Page
-                    </InternalLink>
-                  </View>
-                </View>
-              </View>
-            ) : undefined
-          }
-          onChange={(newValue) => {
-            if (props.user != null) {
-              props.dispatch({
-                type: "UpdateSettings",
-                lensRecording: lb<ISettings>()
-                  .p("isPublicProfile")
-                  .record(newValue === "true"),
-                desc: "Toggle public profile",
-              });
-            }
-          }}
-        />
-      )}
-
       <GroupHeader name="My Measurements" topPadding={true} />
       {currentBodyweight && (
         <MenuItem

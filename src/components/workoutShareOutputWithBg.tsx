@@ -23,7 +23,7 @@ export function WorkoutShareOutputWithBg(props: IWorkoutShareOutputWithBgProps):
           source={props.backgroundImage}
           className="absolute top-0 left-0"
           style={{ width, height }}
-          resizeMode="contain"
+          resizeMode="cover"
         />
       ) : null}
       <View

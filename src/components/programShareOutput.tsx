@@ -16,7 +16,6 @@ import { IPlannerProgramExercise, IPlannerProgramExerciseSet } from "../pages/pl
 import { Markdown } from "./markdown";
 import { Weight_print } from "../models/weight";
 import { CollectionUtils_compact, CollectionUtils_inGroupsOf } from "../utils/collection";
-import { ProgramQrCode } from "./programQrCode";
 import { Equipment_currentEquipment } from "../models/equipment";
 import { Text } from "./primitives/text";
 
@@ -24,7 +23,6 @@ export interface IProgramShareOutputOptions {
   showInfo: boolean;
   showWeekDescription: boolean;
   showDayDescription: boolean;
-  showQRCode: boolean;
   columns: number;
   daysToShow: number[];
 }
@@ -33,7 +31,6 @@ interface IProgramShareOutputProps {
   settings: ISettings;
   program: IPlannerProgram;
   options: IProgramShareOutputOptions;
-  url?: string;
 }
 
 function Card(props: { children: ReactNode }): JSX.Element {
@@ -95,7 +92,6 @@ export const ProgramShareOutput = forwardRef((props: IProgramShareOutputProps, r
             </View>
           )}
         </View>
-        {props.url && options.showQRCode && <ProgramQrCode url={props.url} size={80} />}
       </View>
       <View className="p-2 bg-background-subtle" style={{ alignSelf: "flex-start" }} onLayout={onContentLayout}>
         {props.program.weeks.map((week, weekIndex) => {

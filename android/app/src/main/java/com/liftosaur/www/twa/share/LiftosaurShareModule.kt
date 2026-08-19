@@ -6,7 +6,6 @@ import android.util.Base64
 import androidx.core.content.FileProvider
 import com.facebook.react.bridge.Promise
 import com.facebook.react.bridge.ReactApplicationContext
-import com.liftosaur.www.twa.BuildConfig
 import java.io.BufferedReader
 import java.io.File
 import java.io.FileOutputStream
@@ -17,7 +16,6 @@ import com.liftosaur.www.twa.specs.NativeLiftosaurShareSpec
 class LiftosaurShareModule(reactContext: ReactApplicationContext) :
     NativeLiftosaurShareSpec(reactContext) {
 
-    private val igAppId = "3448767138535273"
     private val instagramPackage = "com.instagram.android"
     private val tiktokPackages = listOf("com.zhiliaoapp.musically", "com.ss.android.ugc.trill")
 
@@ -46,51 +44,28 @@ class LiftosaurShareModule(reactContext: ReactApplicationContext) :
         return FileProvider.getUriForFile(reactApplicationContext, authority, dest)
     }
 
-    private fun copyAssetToShareCache(assetName: String): Uri? {
-        val cacheDir = File(reactApplicationContext.cacheDir, "shareimages").apply { mkdirs() }
-        val dest = File(cacheDir, assetName)
-        if (!dest.exists()) {
-            reactApplicationContext.assets.open(assetName).use { input ->
-                FileOutputStream(dest).use { output -> input.copyTo(output) }
-            }
-        }
-        val authority = "${reactApplicationContext.packageName}.shareprovider"
-        return FileProvider.getUriForFile(reactApplicationContext, authority, dest)
-    }
-
+    // Was Instagram's com.instagram.share.ADD_TO_STORY, which requires a registered Meta app id in
+    // source_application -- this fork shipped upstream Liftosaur's, so every story share was attributed
+    // to their Meta app. A plain ACTION_SEND needs no id at all. The background is composed into the
+    // image on the JS side now, rather than handed to Instagram as a separate layer.
     override fun shareToIGStory(workoutImagePath: String, backgroundImagePath: String?, promise: Promise) {
         try {
             val activity = currentActivity ?: run {
                 promise.reject("no_activity", "No current activity")
                 return
             }
-            val workoutUri = copyToShareCache(workoutImagePath, "workoutimage.png") ?: run {
+            val uri = copyToShareCache(workoutImagePath, "workoutimage.png") ?: run {
                 promise.reject("invalid_image", "Failed to read workout image")
                 return
             }
-            val backgroundUri: Uri? = if (!backgroundImagePath.isNullOrEmpty()) {
-                copyToShareCache(backgroundImagePath, "backgroundimage.jpg")
-            } else {
-                runCatching { copyAssetToShareCache("workoutsharebg.jpg") }.getOrNull()
-            }
-
-            val intent = Intent("com.instagram.share.ADD_TO_STORY").apply {
-                putExtra("source_application", igAppId)
-                if (backgroundUri != null) {
-                    setDataAndType(backgroundUri, "image/jpeg")
-                }
-                putExtra("interactive_asset_uri", workoutUri)
+            val share = Intent(Intent.ACTION_SEND).apply {
+                setType("image/png")
+                putExtra(Intent.EXTRA_STREAM, uri)
+                setPackage(instagramPackage)
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
-            activity.grantUriPermission(instagramPackage, workoutUri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            backgroundUri?.let {
-                activity.grantUriPermission(instagramPackage, it, Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            }
-            if (activity.packageManager.resolveActivity(intent, 0) == null) {
-                promise.reject("instagram_not_installed", "Instagram is not installed")
-                return
-            }
-            activity.startActivityForResult(intent, 0)
+            activity.grantUriPermission(instagramPackage, uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            activity.startActivity(share)
             promise.resolve(null)
         } catch (e: Exception) {
             promise.reject("share_failed", e.message ?: "Unknown error", e)

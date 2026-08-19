@@ -75,8 +75,7 @@ import {
 import { Thunk_pushScreen } from "../ducks/thunks";
 import type { INavigateOpts } from "../navigation/navigationService";
 import { getLatestMigrationVersion } from "../migrations/migrations";
-import { Encoder_encodeIntoUrl } from "../utils/encoder";
-import { StringUtils_pluralize, StringUtils_hashString } from "../utils/string";
+import { StringUtils_pluralize } from "../utils/string";
 import { ILiftoscriptEvaluatorUpdate } from "../liftoscriptEvaluator";
 import { ProgramToPlanner } from "./programToPlanner";
 import {
@@ -107,15 +106,9 @@ import {
 } from "../pages/planner/models/plannerProgramExercise";
 import { CollectionUtils_sortBy, CollectionUtils_uniqBy } from "../utils/collection";
 import { IPlannerEvalResult, PlannerSyntaxError } from "../pages/planner/plannerExerciseEvaluator";
-import { UrlUtils_build } from "../utils/url";
-import { Service } from "../api/service";
 import { EditProgram_initPlannerState } from "./editProgram";
 import { ProgramSet_getEvaluatedWeight } from "./programSet";
 import { Stats_getCurrentMovingAverageBodyweight } from "./stats";
-
-declare let __HOST__: string;
-
-const encodedProgramHashToShortUrl: Partial<Record<string, string>> = {};
 
 export interface IProgramIndexEntry {
   id: string;
@@ -1216,17 +1209,6 @@ export function Program_exportProgramToFile(program: IProgram, settings: ISettin
   );
 }
 
-export async function Program_exportProgramToLink(
-  program: IProgram,
-  settings: ISettings,
-  version: string
-): Promise<string> {
-  const payload = Program_exportProgram(program, settings, version);
-  const url = await Encoder_encodeIntoUrl(JSON.stringify(payload), __HOST__);
-  url.pathname = "/program";
-  return url.toString();
-}
-
 export function Program_exportProgram(program: IProgram, settings: ISettings, version?: string): IExportedProgram {
   const aFullProgram = Program_evaluate(program, settings);
   const customExerciseIds = Program_getAllProgramExercises(aFullProgram).reduce<string[]>((memo, programExercise) => {
@@ -1337,42 +1319,6 @@ export function Program_mergePrograms(
     clonedAt: newProgram.clonedAt || oldProgram.clonedAt,
     planner: newProgram.planner,
   };
-}
-
-export async function Program_toUrl(
-  program: IProgram,
-  settings: ISettings,
-  client: Window["fetch"],
-  userId?: string
-): Promise<string> {
-  const exportedProgram = Program_exportProgram(program, settings);
-  const baseUrl = UrlUtils_build(
-    "/planner",
-    typeof window !== "undefined" && window.location?.href ? window.location.href : "https://www.liftosaur.com"
-  );
-  const json = JSON.stringify(exportedProgram);
-  const hash = StringUtils_hashString(json);
-  const encodedUrl = await Encoder_encodeIntoUrl(json, baseUrl.toString());
-  const encodedProgramUrl = encodedUrl.toString();
-  if (encodedProgramHashToShortUrl[hash]) {
-    return encodedProgramHashToShortUrl[hash];
-  } else {
-    try {
-      const service = new Service(client);
-      const shortUrl = await service.postShortUrl(
-        encodedProgramUrl,
-        "p",
-        settings.affiliateEnabled ? userId : undefined
-      );
-      encodedProgramHashToShortUrl[hash] = shortUrl;
-      return shortUrl;
-    } catch (e) {
-      // No server to shorten against. The self-contained link is strictly more useful here than a
-      // short url that could never resolve, and without this the caller's promise rejects and the
-      // exported program image silently loses its QR code.
-      return encodedProgramUrl;
-    }
-  }
 }
 
 export function Program_createFromHistoryRecord(

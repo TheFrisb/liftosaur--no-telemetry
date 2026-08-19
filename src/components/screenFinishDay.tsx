@@ -1,4 +1,4 @@
-import { JSX, useState } from "react";
+import { JSX } from "react";
 import { View, Pressable, Platform } from "react-native";
 import { SvgUri, SvgXml } from "react-native-svg";
 import { BundledImages_svgXml } from "../utils/bundledImages";
@@ -34,13 +34,9 @@ import {
 } from "../utils/sendMessage";
 import { IconInstagram } from "./icons/iconInstagram";
 import { WorkoutShareButton } from "./workoutShareButton";
-import { IconLink } from "./icons/iconLink";
 import { IconKebab } from "./icons/iconKebab";
 import { IconPicture } from "./icons/iconPicture";
-import { Share_generateLink } from "../models/share";
 import { ClipboardUtils_copy } from "../utils/clipboard";
-import { InternalLink } from "../internalLink";
-import { LinkButton } from "./linkButton";
 import { IconTiktok } from "./icons/iconTiktok";
 import { PersonalRecords } from "./personalRecords";
 import { ImagePreloader_dynohappy } from "../utils/imagePreloader";
@@ -55,7 +51,6 @@ interface IProps {
   history: IHistoryRecord[];
   historyRecordId?: number;
   settings: ISettings;
-  userId?: string;
   dispatch: IDispatch;
   stats: IStats;
   allPrograms: IProgram[];
@@ -182,9 +177,9 @@ export function ScreenFinishDay(props: IProps): JSX.Element {
         </View>
 
         {isMobile ? (
-          <MobileShare userId={props.userId} history={props.history} record={record} settings={props.settings} />
+          <MobileShare history={props.history} record={record} settings={props.settings} />
         ) : (
-          <WebappShare userId={props.userId} history={props.history} record={record} settings={props.settings} />
+          <WebappShare history={props.history} record={record} settings={props.settings} />
         )}
 
         {eligibleForCreateProgramDay && (
@@ -232,7 +227,6 @@ interface IMobileShareProps {
   history: IHistoryRecord[];
   record: IHistoryRecord;
   settings: ISettings;
-  userId?: string;
 }
 
 function MobileShare(props: IMobileShareProps): JSX.Element {
@@ -291,24 +285,6 @@ function MobileShare(props: IMobileShareProps): JSX.Element {
           <Text className="text-xs text-text-secondary">More</Text>
         </View>
       </View>
-      <View className="items-center mt-1">
-        <LinkButton
-          name="copy-workout-link"
-          onPress={() => {
-            if (props.userId) {
-              const link = Share_generateLink(props.userId, props.record.id);
-              ClipboardUtils_copy(link);
-              Dialog_alert("Copied!");
-            } else {
-              Dialog_alert(
-                "Copying a workout link needs the Liftosaur server, which this build doesn't use. Use Share or Text instead."
-              );
-            }
-          }}
-        >
-          or just copy a link
-        </LinkButton>
-      </View>
     </View>
   );
 }
@@ -316,14 +292,10 @@ function MobileShare(props: IMobileShareProps): JSX.Element {
 interface IWebappShareProps {
   history: IHistoryRecord[];
   record: IHistoryRecord;
-  userId?: string;
   settings: ISettings;
 }
 
 function WebappShare(props: IWebappShareProps): JSX.Element {
-  const [copiedLink, setCopiedLink] = useState<string | undefined>(undefined);
-  const userId = props.userId;
-
   return (
     <View className="px-gutter py-4">
       <GroupHeader name="Share it!" />
@@ -350,34 +322,6 @@ function WebappShare(props: IWebappShareProps): JSX.Element {
             <IconDoc />
           </Pressable>
           <Text className="text-xs text-text-secondary">Text</Text>
-        </View>
-        <View className="items-center">
-          <Pressable
-            className="items-center justify-center w-10 h-10 rounded-full bg-background-subtle"
-            onPress={() => {
-              if (userId) {
-                const link = Share_generateLink(userId, props.record.id);
-                ClipboardUtils_copy(link);
-                setCopiedLink(link);
-              } else {
-                Dialog_alert(
-                  "Copying a workout link needs the Liftosaur server, which this build doesn't use. Use Share or Text instead."
-                );
-              }
-            }}
-          >
-            <IconLink />
-          </Pressable>
-          {copiedLink ? (
-            <View className="flex-row">
-              <Text className="text-xs text-text-secondary">Copied: </Text>
-              <InternalLink name="shared-workout-link" href={copiedLink} className="font-bold underline text-text-link">
-                Link
-              </InternalLink>
-            </View>
-          ) : (
-            <Text className="text-xs text-text-secondary">Copy Link</Text>
-          )}
         </View>
       </View>
     </View>

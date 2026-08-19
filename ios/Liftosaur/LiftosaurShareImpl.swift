@@ -6,7 +6,6 @@ import TikTokOpenShareSDK
 @objc class LiftosaurShareImpl: NSObject {
   @objc static let shared = LiftosaurShareImpl()
 
-  private static let igAppId = "3448767138535273"
   private static let tiktokRedirectURI = "https://www.liftosaur.com/app"
 
   private func loadImage(_ path: String) -> UIImage? {
@@ -26,7 +25,7 @@ import TikTokOpenShareSDK
   }
 
   @objc func shareToIGStory(workoutImagePath: String, backgroundImagePath: String?, completion: @escaping (String?) -> Void) {
-    guard let urlScheme = URL(string: "instagram-stories://share?source_application=\(Self.igAppId)") else {
+    guard let urlScheme = URL(string: "instagram-stories://share") else {
       completion("Invalid Instagram URL scheme")
       return
     }

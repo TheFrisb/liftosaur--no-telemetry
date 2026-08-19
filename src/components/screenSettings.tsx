@@ -13,8 +13,6 @@ import { MenuItemEditable } from "./menuItemEditable";
 import { lb } from "lens-shmens";
 import { InternalLink } from "../internalLink";
 import { IUser } from "../models/user";
-import { ClipboardUtils_copy } from "../utils/clipboard";
-import { Share_generateProfileLink } from "../models/share";
 import { IImportSession, ILengthUnit, ISettings, IStats, ISubscription, IUnit } from "../types";
 import { WhatsNew_showWhatsNew } from "../models/whatsnewUtils";
 import { ImporterStorage } from "./importerStorage";
@@ -78,7 +76,6 @@ function openExternal(url: string): void {
 
 function ScreenSettingsInner(props: IProps): JSX.Element {
   usePerfRenderCount("ScreenSettings");
-  const [isCopied, setIsCopied] = useState<boolean>(false);
   const osFontScale = useOsFontScale();
   // This screen reads settings via `untrack`, so it doesn't re-render when `theme` changes.
   // Track the toggle locally so the switch reflects the tap instead of snapping back.
@@ -140,18 +137,6 @@ function ScreenSettingsInner(props: IProps): JSX.Element {
             props.user?.id && props.settings.isPublicProfile ? (
               <View className="pb-1" style={{ marginTop: -8 }}>
                 <View className="flex-row">
-                  <Pressable
-                    className="mr-auto"
-                    onPress={() => {
-                      const text = Share_generateProfileLink(props.user!.id);
-                      if (text != null) {
-                        ClipboardUtils_copy(text);
-                        setIsCopied(true);
-                      }
-                    }}
-                  >
-                    <Text className="text-xs underline text-text-link">Copy Link To Clipboard</Text>
-                  </Pressable>
                   <View className="ml-4">
                     <InternalLink
                       name="public-profile-page"
@@ -162,7 +147,6 @@ function ScreenSettingsInner(props: IProps): JSX.Element {
                     </InternalLink>
                   </View>
                 </View>
-                {isCopied && <Text className="text-xs italic text-text-success">Copied!</Text>}
               </View>
             ) : undefined
           }

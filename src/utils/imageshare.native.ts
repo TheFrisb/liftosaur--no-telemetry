@@ -51,7 +51,7 @@ export class ImageShareUtils {
   ): Promise<void> {
     try {
       if (target === "igstory") {
-        await NativeLiftosaurShare.shareToIGStory(workoutImage, options.backgroundImage ?? null);
+        await NativeLiftosaurShare.shareToIGStory(workoutImage, null);
       } else if (target === "igfeed") {
         await NativeLiftosaurShare.shareToIGFeed(workoutImage);
       } else {

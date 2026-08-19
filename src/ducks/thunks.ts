@@ -5,7 +5,7 @@ import type { INavigateOpts } from "../navigation/navigationService";
 import type { IAllScreenParamList } from "../navigation/types";
 
 import { getNavigationService } from "../navigation/navUtils";
-import { IPostSyncResponse, Service } from "../api/service";
+import { IPostSyncResponse } from "../api/service";
 import { BuiltinPrograms_load } from "../utils/builtinPrograms";
 import { lb } from "lens-shmens";
 import {
@@ -18,7 +18,6 @@ import {
   Program_nextHistoryRecord,
   Program_create,
   Program_exportProgramToFile,
-  Program_exportProgramToLink,
 } from "../models/program";
 import { Platform } from "react-native";
 import { Dialog_confirm, Dialog_alert } from "../utils/dialog";
@@ -42,7 +41,6 @@ import {
   IProgram,
   IStorage,
   IExerciseType,
-  ISettings,
   IDayData,
   IHistoryRecord,
   IWeight,
@@ -96,7 +94,6 @@ import {
   IapHelpers_readReceiptOrJwsIOS,
 } from "../utils/iapHelpers";
 import { UidFactory_generateUid } from "../utils/generator";
-import { ClipboardUtils_copy } from "../utils/clipboard";
 import {
   Progress_getProgress,
   Progress_getProgressById,
@@ -112,7 +109,6 @@ import { Reps_findNextEntryAndSetIndex } from "../models/set";
 import { NativeTimerBridge_stopTimer } from "../utils/nativeTimerBridge";
 import { NativeWorkoutBridge_discardWorkout } from "../utils/nativeWorkoutBridge";
 import { IImportLinkData, ImportFromLink_importFromLink } from "../utils/importFromLink";
-import { getLatestMigrationVersion } from "../migrations/migrations";
 import { LogUtils_log } from "../utils/log";
 import { lg } from "../utils/posthog";
 import { ImportFromLiftosaur_convertLiftosaurCsvToHistoryRecords } from "../utils/importFromLiftosaur";
@@ -1358,16 +1354,6 @@ export function Thunk_exportProgramToFile(program: IProgram): IThunk {
   };
 }
 
-export function Thunk_exportProgramToLink(program: IProgram): IThunk {
-  return async (dispatch, getState, env) => {
-    dispatch(Thunk_postevent("export-program-to-link"));
-    const state = getState();
-    const link = await Program_exportProgramToLink(program, state.storage.settings, state.storage.version);
-    await ClipboardUtils_copy(link);
-    Dialog_alert("Link copied to clipboard:\n\n" + link);
-  };
-}
-
 export function Thunk_exportHistoryToCSV(): IThunk {
   return async (dispatch, getState, env) => {
     dispatch(Thunk_postevent("export-history-to-csv"));
@@ -1552,32 +1538,6 @@ export function Thunk_importFromLink(link: string): IThunk {
       dispatch(Thunk_importProgram(data.data));
     } else {
       Dialog_alert(data.error.join("\n"));
-    }
-  };
-}
-
-export function Thunk_generateAndCopyLink(
-  editProgram: IProgram,
-  settings: ISettings,
-  cb: (link: string) => void
-): IThunk {
-  return async (dispatch, getState, env) => {
-    dispatch(Thunk_postevent("generate-and-copy-link"));
-    const link = await Program_exportProgramToLink(editProgram, settings, getLatestMigrationVersion());
-    try {
-      const state = getState();
-      const service = new Service(env.service.client);
-      const url = await service.postShortUrl(
-        link,
-        "p",
-        state.storage.settings.affiliateEnabled && state.user?.id ? state.user.id : undefined
-      );
-      ClipboardUtils_copy(url);
-      cb(url);
-    } catch (error) {
-      console.error(error);
-      ClipboardUtils_copy(link);
-      cb(link);
     }
   };
 }

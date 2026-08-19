@@ -9,11 +9,9 @@ import { BottomSheetItem } from "../../components/bottomSheetItem";
 import { WorkoutShareBottomSheetItem } from "../../components/workoutShareBottomSheetItem";
 import { IconInstagram } from "../../components/icons/iconInstagram";
 import { IconTiktok } from "../../components/icons/iconTiktok";
-import { IconLink } from "../../components/icons/iconLink";
 import { IconDoc } from "../../components/icons/iconDoc";
 import { IconHeart } from "../../components/icons/iconHeart";
 import { ClipboardUtils_copy } from "../../utils/clipboard";
-import { Share_generateLink } from "../../models/share";
 import { History_calories, History_pauseWorkout } from "../../models/history";
 import { Thunk_saveWorkoutToHealth } from "../../ducks/thunks";
 import { LiftohistorySerializer_serialize } from "../../liftohistory/liftohistorySerializer";
@@ -131,24 +129,6 @@ export function NavModalWorkoutShare(): JSX.Element {
           )}
         </>
       )}
-      <BottomSheetItem
-        name="share-to-link"
-        title="Copy link to workout"
-        isFirst={!isMobile}
-        description={""}
-        icon={<IconLink />}
-        onClick={() => {
-          if (state.user?.id) {
-            const link = Share_generateLink(state.user.id, progress.id);
-            ClipboardUtils_copy(link);
-            Dialog_alert("Copied!");
-          } else {
-            Dialog_alert(
-              "Copying a workout link needs the Liftosaur server, which this build doesn't use. Use Share or Text instead."
-            );
-          }
-        }}
-      />
       <WorkoutShareBottomSheetItem
         history={state.storage.history}
         record={progress}

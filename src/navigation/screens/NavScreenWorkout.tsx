@@ -82,7 +82,6 @@ export function NavScreenFinishDay(): JSX.Element {
         dispatch={dispatch}
         history={state.storage.history}
         historyRecordId={route.params?.id}
-        userId={state.user?.id}
       />
     </NavScreenContent>
   );

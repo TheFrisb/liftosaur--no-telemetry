@@ -229,7 +229,6 @@ export async function PlaywrightUtils_disableTours(page: Page): Promise<void> {
     (window as any).state.storage.helps.push(...tourHelps);
     // skipintro bypasses the onboarding survey, so on any reload with a program present the
     // "How did you hear about us?" backfill sheet would open and block clicks — mark it done.
-    // hearAboutUs.spec.ts clears this to exercise the real survey flow.
     (window as any).state.storage.hearAboutUs = { requests: [], done: true };
   });
 }

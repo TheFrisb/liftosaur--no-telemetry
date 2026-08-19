@@ -143,25 +143,21 @@ export function WorkoutSocialShareSheet(props: IWorkoutShareSheetProps): JSX.Ele
       </View>
       <View collapsable={false} className="absolute" style={{ left: -9999, top: -9999 }}>
         <View ref={workoutShareRef} collapsable={false} style={{ width: 420 }}>
-          {props.type === "igstory" ? (
-            <WorkoutShareOutput history={props.history} record={props.record} settings={props.settings} />
-          ) : props.type === "igfeed" || props.type === "tiktok" ? (
-            <WorkoutShareOutputWithBg
-              history={props.history}
-              type={props.type}
-              record={props.record}
-              settings={props.settings}
-              backgroundImage={
-                // This is the view captureRef photographs, so for igfeed/tiktok it is the ONLY
-                // carrier of the background -- it has to resolve to a real source, not a bare path.
-                selectedFrameIndex === 1 && backgroundImage
-                  ? { uri: backgroundImage }
-                  : BundledImages_resolve(
-                      props.type === "igfeed" ? "/images/workoutsharesquarebg.jpg" : "/images/workoutsharebg.jpg"
-                    )
-              }
-            />
-          ) : null}
+          <WorkoutShareOutputWithBg
+            history={props.history}
+            type={props.type}
+            record={props.record}
+            settings={props.settings}
+            backgroundImage={
+              // This is the view captureRef photographs, so for all three targets it is the ONLY
+              // carrier of the background -- it has to resolve to a real source, not a bare path.
+              selectedFrameIndex === 1 && backgroundImage
+                ? { uri: backgroundImage }
+                : BundledImages_resolve(
+                    props.type === "igfeed" ? "/images/workoutsharesquarebg.jpg" : "/images/workoutsharebg.jpg"
+                  )
+            }
+          />
         </View>
       </View>
     </View>

@@ -317,7 +317,7 @@ anonymous multi-account system.
 | Cross-device cloud sync            | `ImportExporter_exportStorage` (`src/ducks/thunks.ts:1593` → `Exporter_toFile`) — JSON export/import via the Android share sheet. **Surface this prominently in Settings; it becomes the only backup.** |
 | Public profile page + share link   | none (server feature)                                                                                                                                                                                   |
 | API keys screen / MCP              | none (server feature)                                                                                                                                                                                   |
-| Pretty short share links           | `Program_exportProgramToLink` (`src/models/program.ts:1219-1226`) already produces a self-contained link, and `Thunk_generateAndCopyLink` already falls back to it on error                             |
+| Pretty short share links           | none — see §13: link-based sharing was removed outright. "Export program to a file" (JSON) replaces it                                                                                                  |
 | Universal-link import of `/p/<id>` | Self-contained `?data=` links still decode locally                                                                                                                                                      |
 
 ### Trap
@@ -801,8 +801,8 @@ impossible by design.
   strings): 0 hits for posthog / appsflyer / firebase / googleapis / crashlytics / sendBeacon /
   `new WebSocket`. The surviving `rollbar` hits are this branch's own inert stubs; `sentry`,
   `amplitude` and `tiktok` hits are `EditProgressEntry`, `swayAmplitude`, and the share-sheet UI.
-- **TikTok/Instagram share** is now a plain `ACTION_SEND` / `ADD_TO_STORY` intent — no SDK in the
-  process. See "Accepted, not fixed" below for the Meta app id.
+- **TikTok/Instagram share** is a plain `ACTION_SEND` intent — no SDK in the process, and since §13 no
+  Meta app id either.
 - **Assets**: 728 exercise images + 41 illustrations as drawables; `arm64-v8a` only; emoji2's
   `EmojiCompatInitializer` absent from the merged `InitializationProvider`.
 - **Gates**: `npm run check` · `check:lambda` · `eslint src lambda scripts` · `npm test` (1200
@@ -810,16 +810,9 @@ impossible by design.
 
 ### Accepted, not fixed — with reasons
 
-- **Meta app id `3448767138535273`** in `LiftosaurShareModule.kt:20` is handed to Instagram as
-  `source_application` on every IG-Story share. It is upstream Liftosaur's, so this fork's shares are
-  attributed to their Meta app. Removing the extra breaks `ADD_TO_STORY` (Meta requires a registered
-  id), and the share is an explicit user tap toward Instagram anyway. Fix properly by registering
-  your own Meta app id.
-- **Program share links put the payload in `?data=`, not the fragment** (`src/utils/encoder.ts:11`),
-  aimed at `www.liftosaur.com`. The device transmits nothing, but a recipient opening the link puts
-  the whole program in liftosaur.com's access logs. Moving it to `url.hash` fixes that — and breaks
-  the link for anyone opening it on liftosaur.com, since a fragment never reaches the server. Left as
-  the user's call.
+_(The Meta app id and the `?data=` share links were the two items accepted here. Both were removed
+afterwards — see §13.)_
+
 - **Admin debug panel** behind a 5-tap gesture (`src/components/navbar.tsx:83-92`) is the only native
   dispatcher of `Thunk_sync2`. Fully inert — `checkAdminKey` needs a 200 and gets a 503.
 - **GMS photo-picker fallback** on API 26-29 (`PickVisualMedia.createIntent`). The app's `<queries>`
@@ -837,3 +830,55 @@ impossible by design.
 - **No device or emulator run has ever been performed.** Every AVD segfaults on this host, across
   three images and both GPU modes. Everything above is static and binary analysis; the airplane-mode
   functional test remains the user's.
+
+---
+
+## 13. Meta app ids and share links removed
+
+Two items §12 had accepted with reasons were removed outright.
+
+### Meta / Facebook app ids — gone from the repo
+
+Upstream's `3448767138535273` appeared in three places. `grep -rn 3448767138535273` now returns
+nothing outside this document.
+
+| Where                                     | Was                                                                            | Now                                                                          |
+| ----------------------------------------- | ------------------------------------------------------------------------------ | ---------------------------------------------------------------------------- |
+| `android/…/share/LiftosaurShareModule.kt` | `igAppId` passed as `source_application` on `com.instagram.share.ADD_TO_STORY` | plain `Intent.ACTION_SEND` + `setPackage(instagramPackage)` — no id required |
+| `ios/Liftosaur/LiftosaurShareImpl.swift`  | `instagram-stories://share?source_application=…`                               | `instagram-stories://share`                                                  |
+| `blog/_includes/head.liquid`              | `<meta property="fb:app_id">`                                                  | removed                                                                      |
+
+`ADD_TO_STORY` handed Instagram two layers — a background and an interactive sticker — and validates
+the app id, so it could not simply lose the extra. The background is now composited into the PNG on
+the JS side (`workoutSocialShareSheet.tsx` renders `WorkoutShareOutputWithBg` for all three targets),
+and the flat image goes over `ACTION_SEND`. This also fixed a live mismatch: the capture used
+`resizeMode="contain"` while the on-screen preview used `cover`, so a user-picked photo previewed
+full-bleed and shared letterboxed. Both are `cover` now.
+
+Also removed: `copyAssetToShareCache` and the 1.4 MB `android/app/src/main/assets/workoutsharebg.jpg`
+it existed to read — the background Metro actually bundles is `assets/bundledImages/`.
+
+### Share links — gone
+
+Every path that minted a `liftosaur.com` URL carrying user data was deleted, so the app no longer
+produces a link that would put a program or a workout into someone else's access logs.
+
+- **Deleted** `src/models/share.ts` (`Share_generateLink`, `Share_generateProfileLink`),
+  `Program_exportProgramToLink`, `Program_toUrl`, `Thunk_exportProgramToLink`,
+  `Thunk_generateAndCopyLink`, and the `encodedProgramHashToShortUrl` cache.
+- **UI removed**: "or just copy a link" and "Copy Link" on the finish-day screen, "Copy link to
+  workout" in the share sheet, "Copy Link To Clipboard" for the public profile, and both
+  "Copy Shareable Link to Program" / "Copy Private Link to Program" in the edit-program menu.
+- **QR code removed** from the exported program image, along with the "Include QR Code" toggle. It
+  encoded the same link, and without a shortener the payload overran QR capacity for every real
+  program anyway.
+- **Added in its place**: "Export program to a file" in the edit-program menu, wiring the
+  already-written `Thunk_exportProgramToFile`. Handing somebody a JSON file is the offline
+  equivalent of handing them a link, and it round-trips through the existing importer.
+
+**Kept deliberately**: inbound `?data=` deep-link import. It only decodes a link somebody else sends
+you — nothing leaves the device — and it is how a program shared from upstream still gets in. Whole
+storage JSON export/import is untouched; it remains the backup path.
+
+Gates after the change: `npm run check` · `check:lambda` · `eslint src lambda scripts` · `npm test`
+(1200 passing) all clean.
